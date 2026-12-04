@@ -486,3 +486,20 @@ fn removing_user_data_deletes_both_data_folders_only() {
     assert!(local.join("Andere App").is_dir());
     assert!(rms_core::paths::remove_user_data_in(&config, &local).is_empty());
 }
+
+/// Name des Lauf-Ordners wie bei der C#-Vorgängerversion: Datum, Uhrzeit, drei Stellen Millisekunden.
+#[test]
+fn run_folder_name_has_date_time_and_milliseconds() {
+    let temp = common::temp_dir();
+
+    let first = retention::create_run_folder(temp.path()).unwrap();
+    let second = retention::create_run_folder(temp.path()).unwrap();
+
+    let name = first.file_name().unwrap().to_string_lossy().into_owned();
+    let bytes = name.as_bytes();
+    assert_eq!(bytes.len(), 19, "{name}");
+    assert!(bytes[..8].iter().all(u8::is_ascii_digit) && bytes[8] == b'-', "{name}");
+    assert!(bytes[9..15].iter().all(u8::is_ascii_digit) && bytes[15] == b'-', "{name}");
+    assert!(bytes[16..].iter().all(u8::is_ascii_digit), "{name}");
+    assert!(first.file_name() < second.file_name(), "Läufe müssen sich zeitlich sortieren");
+}

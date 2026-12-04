@@ -396,6 +396,41 @@ fn writes_the_cache_in_the_format_of_the_wpf_app() {
     assert!(chrono::DateTime::parse_from_rfc3339(time).is_ok(), "{time}");
 }
 
+/// Schreibformat des Zwischenspeichers: genau sechs Nachkommastellen und Zeitzone mit Doppelpunkt.
+#[test]
+fn cache_time_is_written_with_six_decimals_and_offset() {
+    let temp = common::temp_dir();
+    ModListCache::new(temp.path()).save("a", &[ModEntry::new("1A2B3C4D5E6F7001", "X", None)]).unwrap();
+
+    let written: serde_json::Value = serde_json::from_str(&fs::read_to_string(temp.path().join("a.json")).unwrap()).unwrap();
+    let time = written["FetchedAt"].as_str().unwrap();
+    let bytes = time.as_bytes();
+    assert_eq!(bytes.len(), 32, "{time}");
+    assert_eq!((bytes[4], bytes[7], bytes[10], bytes[13], bytes[16], bytes[19]), (b'-', b'-', b'T', b':', b':', b'.'), "{time}");
+    assert!(time[20..26].bytes().all(|b| b.is_ascii_digit()), "{time}");
+    assert!(matches!(bytes[26], b'+' | b'-') && bytes[29] == b':', "{time}");
+}
+
+/// Ältere Einträge der C#-Vorgängerversion haben keine Zeitzone, andere sieben Nachkommastellen oder gar keine.
+#[test]
+fn reads_cache_times_in_all_known_shapes() {
+    for time in [
+        "2026-11-07T14:53:13.5301234+01:00",
+        "2026-11-07T14:53:13+01:00",
+        "2026-11-07T13:53:13.5301234Z",
+        "2026-11-07T14:53:13.5301234",
+        "2026-11-07T14:53:13",
+    ] {
+        let temp = common::temp_dir();
+        fs::write(temp.path().join("a.json"), format!(r#"{{"FetchedAt":"{time}","Mods":[]}}"#)).unwrap();
+
+        assert!(ModListCache::new(temp.path()).load("a").is_some(), "{time}");
+    }
+    let temp = common::temp_dir();
+    fs::write(temp.path().join("a.json"), r#"{"FetchedAt":"gestern","Mods":[]}"#).unwrap();
+    assert!(ModListCache::new(temp.path()).load("a").is_none());
+}
+
 /// Ein importierter Server speichert seine ARMM-Verbindung, ein manueller schreibt das Feld gar nicht.
 #[test]
 fn armm_link_is_written_only_for_imported_servers() {
