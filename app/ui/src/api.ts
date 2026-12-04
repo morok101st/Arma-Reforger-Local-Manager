@@ -174,6 +174,7 @@ export const api = {
   cancelRun: () => invoke<void>("cancel_run"),
   prepareJoin: (id: string) => invoke<RunResult>("prepare_join", { id }),
   joinServer: (id: string) => invoke<Message>("join_server", { id }),
+  startGame: (id: string) => invoke<Message>("start_game", { id }),
   gameRunning: () => invoke<boolean>("game_running"),
   basicSettings: () => invoke<BasicSettingsView>("basic_settings"),
   saveBasicSettings: (input: BasicSettingsInput) => invoke<BasicSettingsSaveResult>("save_basic_settings", { input }),

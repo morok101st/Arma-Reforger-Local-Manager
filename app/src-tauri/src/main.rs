@@ -84,6 +84,7 @@ fn main() {
             commands::prepare_join,
             commands::join_server,
             commands::game_running,
+            commands::start_game,
             commands::basic_settings,
             commands::save_basic_settings,
             commands::browse_folder,

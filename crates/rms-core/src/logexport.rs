@@ -132,7 +132,8 @@ pub fn list_sessions(client_logs: &Path) -> Vec<SessionInfo> {
 pub fn preview(client_logs: &Path, ids: &[String], redaction: Redaction, context: &ExportContext) -> Result<Preview, String> {
     let selected = select(client_logs, ids)?;
     let redactor = Redactor::new(redaction, context);
-    let mut result = Preview { sessions: selected.len(), files: 0, size_bytes: 0, counts: RedactionCounts::default(), skipped: 0, too_large: false };
+    let mut result =
+        Preview { sessions: selected.len(), files: 0, size_bytes: 0, counts: RedactionCounts::default(), skipped: 0, too_large: false };
     for (_, folder) in &selected {
         let (files, skipped) = collect_files(folder);
         result.skipped += skipped;
@@ -192,7 +193,8 @@ fn write_entries(
 ) -> Result<Preview, String> {
     let file = File::create(target).map_err(|error| format!("Die Datei konnte nicht angelegt werden: {error}"))?;
     let mut zip = zip::ZipWriter::new(file);
-    let mut result = Preview { sessions: selected.len(), files: 0, size_bytes: 0, counts: RedactionCounts::default(), skipped: 0, too_large: false };
+    let mut result =
+        Preview { sessions: selected.len(), files: 0, size_bytes: 0, counts: RedactionCounts::default(), skipped: 0, too_large: false };
 
     for (id, folder) in selected {
         let (files, skipped) = collect_files(folder);
@@ -308,7 +310,10 @@ fn walk(root: &Path, folder: &Path, files: &mut Vec<LogFile>, skipped: &mut usiz
 /// Nur `.log` und `.txt`, nie die Passwortdatei und nichts, was nach Passwort oder Schlüssel heißt.
 fn is_wanted(path: &Path) -> bool {
     let name = path.file_name().map(|name| name.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let secret = name == password_file::FILE_NAME.to_lowercase() || name.contains("password") || name.contains("passwort") || name.contains("secret");
+    let secret = name == password_file::FILE_NAME.to_lowercase()
+        || name.contains("password")
+        || name.contains("passwort")
+        || name.contains("secret");
     let extension = path.extension().map(|extension| extension.to_string_lossy().to_lowercase()).unwrap_or_default();
     !secret && matches!(extension.as_str(), "log" | "txt")
 }
@@ -334,7 +339,10 @@ fn started_text(id: &str) -> String {
 
 /// Host ohne Port: `arma.example.de:2001` → `arma.example.de`.
 fn host_of(address: &str) -> Option<String> {
-    let host = address.trim().rsplit_once(':').map_or(address.trim(), |(host, port)| if port.chars().all(|c| c.is_ascii_digit()) { host } else { address.trim() });
+    let host = address
+        .trim()
+        .rsplit_once(':')
+        .map_or(address.trim(), |(host, port)| if port.chars().all(|c| c.is_ascii_digit()) { host } else { address.trim() });
     (!host.is_empty()).then(|| host.to_string())
 }
 
@@ -355,7 +363,17 @@ fn registry_text(subkey: &str, name: &str) -> Option<String> {
     let mut buffer = vec![0u16; 256];
     let mut size = u32::try_from(buffer.len() * 2).expect("klein");
     // SAFETY: Puffer und Größe passen zusammen, der Wert wird als nullterminierter Text gelesen.
-    let result = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, pcwstr(&key), pcwstr(&value), RRF_RT_REG_SZ, None, Some(buffer.as_mut_ptr().cast()), Some(&raw mut size)) };
+    let result = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            pcwstr(&key),
+            pcwstr(&value),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buffer.as_mut_ptr().cast()),
+            Some(&raw mut size),
+        )
+    };
     if result != ERROR_SUCCESS {
         return None;
     }
@@ -381,9 +399,13 @@ impl Redactor {
         let computer = context.computer_name.as_deref().map(str::trim).filter(|name| name.chars().count() >= 3);
         let servers: Vec<String> = context.servers.iter().map(|server| regex::escape(server)).collect();
         Self {
-            servers: (redaction.server_address && !servers.is_empty()).then(|| Regex::new(&format!(r"(?i)\b(?:{})\b", servers.join("|"))).ok()).flatten(),
+            servers: (redaction.server_address && !servers.is_empty())
+                .then(|| Regex::new(&format!(r"(?i)\b(?:{})\b", servers.join("|"))).ok())
+                .flatten(),
             ip: redaction.ip_address.then(|| Regex::new(r"\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b").ok()).flatten(),
-            user_path: user.filter(|_| redaction.user_name).and_then(|name| Regex::new(&format!(r"(?i)(users[\\/])({})\b", regex::escape(name))).ok()),
+            user_path: user
+                .filter(|_| redaction.user_name)
+                .and_then(|name| Regex::new(&format!(r"(?i)(users[\\/])({})\b", regex::escape(name))).ok()),
             // Kurze Namen nur im Pfad, sonst würden zu viele Wörter getroffen.
             user_word: user.filter(|name| redaction.user_name && name.chars().count() >= 4).and_then(word),
             computer: computer.filter(|_| redaction.computer_name).and_then(word),
@@ -440,7 +462,13 @@ fn keeps_ip(captures: &Captures<'_>, before: &str) -> bool {
     let [a, b, ..] = octets[..] else {
         return true;
     };
-    let local = a == 0 || a == 127 || a == 10 || a == 255 || (a == 192 && b == 168) || (a == 172 && (16..=31).contains(&b)) || (a == 169 && b == 254);
+    let local = a == 0
+        || a == 127
+        || a == 10
+        || a == 255
+        || (a == 192 && b == 168)
+        || (a == 172 && (16..=31).contains(&b))
+        || (a == 169 && b == 254);
     local || before.trim_end().to_lowercase().ends_with("version")
 }
 

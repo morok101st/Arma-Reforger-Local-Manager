@@ -5,9 +5,9 @@ use std::io::Write;
 
 use rms_core::addons::ModEntry;
 use rms_core::client::args::{
-    HELPER_GUID, build_download, build_join, build_list_request, clean_port_input, combine_server_address, is_valid_host, is_valid_ip,
-    is_valid_port, is_valid_server_address, normalize_address_input, resolve_server_address, split_server_address, steam_launch_options,
-    to_command_line,
+    HELPER_GUID, build_download, build_join, build_list_request, build_start, clean_port_input, combine_server_address, is_valid_host,
+    is_valid_ip, is_valid_port, is_valid_server_address, normalize_address_input, resolve_server_address, split_server_address,
+    steam_launch_options, to_command_line,
 };
 use rms_core::client::log::{ClientLogEvent, LogTail, ServerListEnd, classify, parse_mod_failed, parse_server_list_end, parse_server_mod};
 use rms_core::settings::ClientWindowSettings;
@@ -191,6 +191,25 @@ fn join_without_folder_keeps_the_games_own_mod_folder() {
 
     assert_eq!(value(&args, "-addonsDir"), r"C:\app\helper");
     assert!(!contains(&args, "-addonDownloadDir"));
+}
+
+#[test]
+fn start_uses_the_server_folder_without_helper_and_without_join() {
+    let args = build_start(Some(r"D:\Meine Mods"), r"C:\Daten\clientlogs\lauf");
+
+    assert_eq!(value(&args, "-addonsDir"), r"D:\Meine Mods");
+    assert_eq!(value(&args, "-addonDownloadDir"), r"D:\Meine Mods");
+    assert_eq!(value(&args, "-logsDir"), r"C:\Daten\clientlogs\lauf");
+    for forbidden in ["-addons", "-rmsJoin", "-rmsServer", "-rmsMods", "-rmsModset", "-profile", "-client", "-window"] {
+        assert!(!contains(&args, forbidden), "{forbidden}");
+    }
+}
+
+#[test]
+fn start_without_folder_only_sets_the_log_folder() {
+    let args = build_start(None, r"C:\Daten\clientlogs\lauf");
+
+    assert_eq!(args, ["-logsDir", r"C:\Daten\clientlogs\lauf"]);
 }
 
 #[test]

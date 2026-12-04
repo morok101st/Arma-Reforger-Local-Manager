@@ -51,6 +51,8 @@ const state = {
   game: "idle" as "idle" | "starting" | "running",
   /** Name des Servers, dem gerade beigetreten wird. */
   joinName: "",
+  /** Womit das Spiel gestartet wurde: Beitritt oder nur Start. */
+  gameMode: "join" as "join" | "start",
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -67,6 +69,7 @@ const ui = {
   sync: $<HTMLButtonElement>("#sync"),
   refresh: $<HTMLButtonElement>("#refresh"),
   join: $<HTMLButtonElement>("#join"),
+  startGame: $<HTMLButtonElement>("#start-game"),
   joinNotice: $("#join-notice"),
   joinNoticeTitle: $("#join-notice-title"),
   joinNoticeText: $("#join-notice-text"),
@@ -248,7 +251,10 @@ function renderBusy() {
   ui.sync.disabled = (state.busy && !state.cancellable) || (!state.busy && gameActive);
   ui.refresh.disabled = state.busy || gameActive;
   ui.join.disabled = state.busy || gameActive;
-  ui.join.textContent = { idle: "Direkt beitreten", starting: "Spiel startet …", running: "Spiel läuft" }[state.game];
+  ui.startGame.disabled = state.busy || gameActive;
+  const gameText = { idle: "", starting: "Spiel startet …", running: "Spiel läuft" }[state.game];
+  ui.join.textContent = state.game !== "idle" && state.gameMode === "join" ? gameText : "Direkt beitreten";
+  ui.startGame.textContent = state.game !== "idle" && state.gameMode === "start" ? gameText : "Spiel starten";
   ui.save.disabled = state.busy;
   $<HTMLButtonElement>("#import-server").disabled = state.busy;
   $<HTMLButtonElement>("#armm-disconnect").disabled = state.busy;
@@ -342,14 +348,19 @@ function renderJoinNotice() {
   ui.joinNotice.hidden = state.game === "idle";
   ui.joinNotice.classList.toggle("running", state.game === "running");
   const server = state.joinName ? `„${state.joinName}“` : "dem Server";
+  const startOnly = state.gameMode === "start";
   if (state.game === "starting") {
     ui.joinNoticeTitle.textContent = "Arma Reforger wird gestartet …";
-    ui.joinNoticeText.textContent = `Das Spiel tritt danach ${server} bei. Bis das Fenster erscheint, kann es bis zu einer Minute dauern. Bitte nicht erneut klicken.`;
+    ui.joinNoticeText.textContent = startOnly
+      ? `Das Spiel startet mit den Mods von ${server} und tritt keinem Server bei. Bis das Fenster erscheint, kann es bis zu einer Minute dauern. Bitte nicht erneut klicken.`
+      : `Das Spiel tritt danach ${server} bei. Bis das Fenster erscheint, kann es bis zu einer Minute dauern. Bitte nicht erneut klicken.`;
   } else if (state.game === "running") {
     ui.joinNoticeTitle.textContent = "Arma Reforger läuft";
-    ui.joinNoticeText.textContent = state.joinName
-      ? `Das Spiel tritt ${server} bei. Klappt das nicht, bleibt es im Hauptmenü, und du kannst selbst beitreten.`
-      : "Beitreten und Synchronisieren gehen erst wieder, wenn das Spiel geschlossen ist.";
+    ui.joinNoticeText.textContent = startOnly
+      ? `Das Spiel läuft mit den Mods von ${server}. Du kannst im Spiel selbst einem Server beitreten. Synchronisieren geht erst wieder, wenn das Spiel geschlossen ist.`
+      : state.joinName
+        ? `Das Spiel tritt ${server} bei. Klappt das nicht, bleibt es im Hauptmenü, und du kannst selbst beitreten.`
+        : "Beitreten und Synchronisieren gehen erst wieder, wenn das Spiel geschlossen ist.";
   }
 }
 
@@ -702,10 +713,46 @@ async function join() {
   }
   // Sofort sperren: Bis das Backend antwortet, darf kein zweiter Klick durchkommen.
   state.game = "starting";
+  state.gameMode = "join";
   state.joinName = displayName(profile);
   render();
   try {
     const result = await api.joinServer(profile.id);
+    setStatus(profile, result.message, result.isError);
+    if (result.isError) {
+      state.game = "idle";
+      state.joinName = "";
+    } else {
+      watchGame();
+    }
+  } catch (problem) {
+    setStatus(profile, String(problem), true);
+    state.game = "idle";
+    state.joinName = "";
+  }
+  render();
+}
+
+/** Startet das Spiel mit den Mods dieses Servers, ohne ihm beizutreten. */
+async function startGame() {
+  const profile = selected();
+  if (!profile || state.busy || state.game !== "idle" || !readyToRun(profile)) {
+    return;
+  }
+  const open = profile.overview?.open ?? 0;
+  if (open > 0) {
+    const title = open === 1 ? "1 Mod ist nicht aktuell" : `${open} Mods sind nicht aktuell`;
+    if (!(await confirmDialog(title, "Beim Beitritt im Spiel kann das zu Problemen führen. Am besten zuerst synchronisieren.", "Trotzdem starten"))) {
+      return;
+    }
+  }
+  // Sofort sperren, wie beim Beitritt.
+  state.game = "starting";
+  state.gameMode = "start";
+  state.joinName = displayName(profile);
+  render();
+  try {
+    const result = await api.startGame(profile.id);
     setStatus(profile, result.message, result.isError);
     if (result.isError) {
       state.game = "idle";
@@ -738,7 +785,7 @@ function watchGame() {
       state.joinName = "";
       const profile = selected();
       if (timedOut && profile) {
-        setStatus(profile, "Das Spiel ist nach 90 Sekunden noch nicht gestartet. Bitte Steam prüfen und erneut beitreten.", true);
+        setStatus(profile, "Das Spiel ist nach 90 Sekunden noch nicht gestartet. Bitte Steam prüfen und erneut versuchen.", true);
       }
     }
     render();
@@ -923,6 +970,7 @@ function bindSidebar() {
   ui.sync.addEventListener("click", () => void syncOrCancel());
   ui.refresh.addEventListener("click", () => void refresh());
   ui.join.addEventListener("click", () => void join());
+  ui.startGame.addEventListener("click", () => void startGame());
 }
 
 // --- Updates ---

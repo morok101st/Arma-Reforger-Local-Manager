@@ -22,6 +22,12 @@ pub fn check(settings: &AppSettings, profile: &ServerProfile) -> Result<PathBuf,
         return Err("Die Hilfs-Mod fehlt neben der App. Bitte die App neu installieren.".into());
     }
 
+    check_client(settings)
+}
+
+/// Der Teil der Vorprüfung, der nur den Spielclient betrifft. „Spiel starten“ braucht weder Hilfs-Mod noch
+/// Server-Adresse.
+pub fn check_client(settings: &AppSettings) -> Result<PathBuf, String> {
     if !is_steam_running() {
         return Err("Bitte zuerst Steam starten.".into());
     }

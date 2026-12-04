@@ -75,6 +75,17 @@ pub fn build_join(server_address: &str, download_dir: Option<&str>, helper_root:
     args
 }
 
+/// Startparameter für „Spiel starten“: normales Spiel mit dem Mod-Ordner des Servers, ohne Hilfs-Mod und ohne
+/// Beitritt. Es sind dieselben Ordner wie in den Steam-Startoptionen, dazu der Log-Ordner der App.
+pub fn build_start(download_dir: Option<&str>, logs_dir: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    if let Some(folder) = normalize_download_dir(download_dir) {
+        args.extend(["-addonsDir".to_string(), folder.clone(), "-addonDownloadDir".to_string(), folder]);
+    }
+    args.extend(["-logsDir".to_string(), logs_dir.to_string()]);
+    args
+}
+
 /// Format der Hilfs-Mod: `id:version;id:version`, ohne Version die neueste.
 pub fn format_mods(mods: &[ModEntry]) -> String {
     mods.iter()

@@ -416,7 +416,8 @@ pub async fn prepare_join(app: AppHandle, state: State<'_, AppState>, id: String
             return Ok(finish(&result, false, &profile));
         }
         warn!("[{}] Liste vor dem Beitritt nicht geholt: {}", profile.name, result.message);
-        note = format!("ARMM war nicht erreichbar ({}), verglichen wurde mit der gespeicherten Liste.", result.message.trim_end_matches('.'));
+        note =
+            format!("ARMM war nicht erreichbar ({}), verglichen wurde mit der gespeicherten Liste.", result.message.trim_end_matches('.'));
     }
 
     let overview = state.cached_overview(&profile);
@@ -581,6 +582,25 @@ pub async fn join_server(state: State<'_, AppState>, id: String) -> CommandResul
     Ok(Message::info(
         "Das Spiel startet und tritt dem Server bei. Klappt das nicht, bleibt es im Hauptmenü, und du kannst selbst beitreten.",
     ))
+}
+
+/// Startet das Spiel mit dem Mod-Ordner dieses Servers, ohne ihm beizutreten.
+#[tauri::command]
+pub async fn start_game(state: State<'_, AppState>, id: String) -> CommandResult<Message> {
+    if state.is_busy() {
+        return Err(busy_error());
+    }
+    if state.join_starting() {
+        return Ok(Message::info(JOIN_STARTING));
+    }
+    let profile = state.profile(&id).ok_or("Bitte den Server zuerst in den Einstellungen speichern.")?;
+    if let Err(problem) = launcher::start_game(&state.settings(), &profile, &state.paths) {
+        return Ok(Message::error(problem));
+    }
+
+    info!("Spiel gestartet mit den Mods von Server {}", profile.name);
+    *state.join_started.lock().unwrap() = Some(Instant::now());
+    Ok(Message::info("Das Spiel startet mit den Mods dieses Servers. Es tritt keinem Server bei, du kannst im Spiel selbst beitreten."))
 }
 
 /// Für die Anzeige nach „Direkt beitreten“: Läuft das Spiel schon?

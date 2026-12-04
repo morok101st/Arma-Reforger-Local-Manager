@@ -105,7 +105,10 @@ fn zip_replaces_personal_data_and_reports_the_counts() {
 
     let log = read_entry(&target, "20261204-100000-000/console.log").unwrap();
     assert_eq!(log, r"C:\Users\<BENUTZER>\x host=<SERVER>:2001 peer <IP>:2003 <COMPUTER>");
-    assert_eq!((result.counts.user_name, result.counts.server_address, result.counts.ip_address, result.counts.computer_name), (1, 1, 1, 1));
+    assert_eq!(
+        (result.counts.user_name, result.counts.server_address, result.counts.ip_address, result.counts.computer_name),
+        (1, 1, 1, 1)
+    );
     let info = read_entry(&target, "info.txt").unwrap();
     assert!(info.contains("0.6.2-test") && info.contains("Windows 11 (Build 26100)") && info.contains("04.12.2026 10:00"));
     assert!(!info.contains("MaxMustermann"));
@@ -147,7 +150,8 @@ fn rejects_too_long_comments_without_writing_a_file() {
     session(&logs, "20261204-100000-000", &[("console.log", b"x")]);
     let target = temp.path().join("out.zip");
 
-    let error = write_zip(&logs, &["20261204-100000-000".into()], Redaction::default(), &"a".repeat(2001), &context(), &target).unwrap_err();
+    let error =
+        write_zip(&logs, &["20261204-100000-000".into()], Redaction::default(), &"a".repeat(2001), &context(), &target).unwrap_err();
 
     assert!(error.contains("2000"), "{error}");
     assert!(!target.exists());

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use windows::Win32::UI::Shell::{SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-use super::args::{build_join, resolve_server_address, to_command_line};
+use super::args::{build_join, build_start, resolve_server_address, to_command_line};
 use super::{password_file, precheck, retention};
 use crate::addons::helper_root;
 use crate::paths::AppPaths;
@@ -49,6 +49,14 @@ pub fn start_and_join(
 
     let has_password = password.is_some_and(|password| !password.is_empty());
     Ok(JoinStart { password_file: has_password.then_some(password_file) })
+}
+
+/// Startet das Spiel mit dem Mod-Ordner des Servers, ohne einem Server beizutreten. Wie beim Beitritt über den
+/// BattlEye-Starter und mit dem echten Profil des Spielers, die Logs der Sitzung landen im Log-Ordner der App.
+pub fn start_game(settings: &AppSettings, profile: &ServerProfile, paths: &AppPaths) -> Result<(), String> {
+    let exe = precheck::check_client(settings)?;
+    let logs_dir = retention::create_run_folder(&paths.client_logs()).map_err(|error| error.to_string())?;
+    launch(&exe, &build_start(profile.download_dir.as_deref(), &logs_dir.to_string_lossy()))
 }
 
 /// Öffnet eine feste Adresse der App (Projektseite, Versionen) im Standardbrowser.
