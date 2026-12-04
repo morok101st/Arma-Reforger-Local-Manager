@@ -11,6 +11,7 @@ import {
   type UpdateView,
 } from "./api";
 import { basicSettingsDialog, confirmDialog, informDialog } from "./dialogs";
+import { logExportWizard } from "./logwizard";
 
 interface Draft {
   name: string;
@@ -988,8 +989,21 @@ function onUpdateProgress(progress: UpdateProgress) {
   $("#update-button").textContent = percent === null ? "Wird geladen …" : `Wird geladen … ${percent} %`;
 }
 
+/** Assistent für den Export der Spiel-Logs. Läuft das Spiel, steht ein Hinweis darin. */
+async function exportLogs() {
+  try {
+    await logExportWizard(await api.gameRunning());
+  } catch (error) {
+    await informDialog("Logs exportieren", String(error));
+  }
+}
+
 function bindUpdate() {
   $("#update-button").addEventListener("click", () => void installUpdate());
+  $("#log-export").addEventListener("click", (event) => {
+    event.preventDefault();
+    void exportLogs();
+  });
   $("#update-check").addEventListener("click", (event) => {
     event.preventDefault();
     void checkForUpdate(true);

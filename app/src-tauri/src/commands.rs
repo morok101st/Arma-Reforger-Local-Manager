@@ -10,6 +10,7 @@ use rms_core::armm::{ArmmImport, ImportedGameServer, MAX_IMPORT_BYTES, parse_syn
 use rms_core::client::args::{combine_server_address, is_valid_server_address, steam_launch_options};
 use rms_core::client::{launcher, password_file};
 use rms_core::credentials::{CredentialStore, ProfilePasswords, WindowsCredentialStore};
+use rms_core::logexport::{self, ExportContext, Redaction};
 use rms_core::paths::AppPaths;
 use rms_core::settings::{
     AppSettings, BasicSettingsInput, BasicSettingsResult, ServerProfile, SettingsStore, apply_basic_settings, validate_profile_input,
@@ -26,7 +27,7 @@ use zeroize::Zeroize;
 
 use crate::dto::{
     AppView, BasicSettingsSaveResult, BasicSettingsView, CleanupQuestion, ImportPreview, ImportResult, Message, Overview, ProfileInput,
-    ProfileView, RunResult, RunStatus, SaveProfileResult,
+    ProfileView, RunResult, RunStatus, SaveProfileResult, SavedLogExport,
 };
 
 const PASSWORD_CLEANUP_DELAY: Duration = Duration::from_secs(120);
@@ -647,6 +648,50 @@ pub async fn browse_exe(app: AppHandle, current: String) -> Option<String> {
         dialog = dialog.set_directory(folder);
     }
     dialog.blocking_pick_file().and_then(|path| path.into_path().ok()).map(|path| path.display().to_string())
+}
+
+/// Die neuesten Spielsitzungen, aus denen ein Log-Export gewählt werden kann.
+#[tauri::command]
+pub async fn log_sessions(state: State<'_, AppState>) -> CommandResult<Vec<logexport::SessionInfo>> {
+    Ok(logexport::list_sessions(&state.paths.client_logs()))
+}
+
+/// Angaben dieses Rechners für das Ersetzen: Benutzername, Computername und die eingetragenen Spielserver.
+fn export_context(state: &AppState) -> ExportContext {
+    let addresses: Vec<String> = state.settings().profiles.iter().filter_map(|profile| profile.server_address.clone()).collect();
+    ExportContext::from_environment(rms_core::VERSION, &addresses)
+}
+
+/// Was die ZIP enthalten würde. Es wird nichts geschrieben.
+#[tauri::command]
+pub async fn log_export_preview(state: State<'_, AppState>, ids: Vec<String>, redaction: Redaction) -> CommandResult<logexport::Preview> {
+    logexport::preview(&state.paths.client_logs(), &ids, redaction, &export_context(&state))
+}
+
+/// Fragt nach dem Speicherort und schreibt die ZIP. `None`, wenn der Nutzer den Dialog abbricht.
+#[tauri::command]
+pub async fn log_export_save(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    redaction: Redaction,
+    comment: String,
+) -> CommandResult<Option<SavedLogExport>> {
+    let name = format!("Reforger-Logs-{}.zip", jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M"));
+    let mut dialog = app.dialog().file().set_title("Logs als ZIP speichern").set_file_name(name).add_filter("ZIP-Datei (*.zip)", &["zip"]);
+    if let Some(downloads) = rms_core::paths::downloads_dir().filter(|folder| folder.is_dir()) {
+        dialog = dialog.set_directory(downloads);
+    }
+    let Some(mut target) = dialog.blocking_save_file().and_then(|path| path.into_path().ok()) else {
+        return Ok(None);
+    };
+    if target.extension().is_none() {
+        target.set_extension("zip");
+    }
+
+    let preview = logexport::write_zip(&state.paths.client_logs(), &ids, redaction, &comment, &export_context(&state), &target)?;
+    info!("Log-Export gespeichert: {} Sitzung(en), {} Datei(en)", preview.sessions, preview.files);
+    Ok(Some(SavedLogExport { path: target.display().to_string(), preview }))
 }
 
 /// Nur die beiden festen Adressen der App, nie eine von der Oberfläche übergebene.

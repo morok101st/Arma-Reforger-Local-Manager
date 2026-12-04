@@ -729,3 +729,113 @@ details summary {
 .field-error:empty {
   display: none;
 }
+
+/* Assistent für den Log-Export */
+.dialog.wizard {
+  width: 600px;
+}
+
+.wizard-step {
+  color: var(--gold);
+  font-weight: 600;
+  margin: 6px 0 12px;
+}
+
+.wizard-body {
+  min-height: 250px;
+}
+
+.wizard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.check input {
+  margin-top: 3px;
+  accent-color: var(--gold);
+}
+
+.check span {
+  display: block;
+}
+
+.check-title {
+  font-weight: 600;
+}
+
+.check-text,
+.check-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.check-count {
+  margin-top: 2px;
+}
+
+.wizard-note {
+  border-left: 3px solid var(--gold);
+  padding-left: 10px;
+  color: var(--muted);
+  margin: 12px 0;
+}
+
+.wizard-comment {
+  width: 100%;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--border);
+  border-bottom-color: #8a8a8a;
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  resize: vertical;
+  user-select: text;
+}
+
+.wizard-comment:focus {
+  outline: none;
+  border-bottom: 2px solid var(--gold);
+}
+
+.wizard-counter {
+  text-align: right;
+  margin: 2px 0 0;
+}
+
+.summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+}
+
+.wizard-done {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+
+.wizard-path {
+  word-break: break-all;
+  user-select: text;
+}

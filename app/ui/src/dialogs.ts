@@ -4,7 +4,7 @@ import { api, type BasicSettingsField, type BasicSettingsInput } from "./api";
 const backdrop = document.querySelector<HTMLDivElement>("#backdrop")!;
 
 /** Zeigt einen Dialog und gibt ihn wieder frei. Escape gilt als Abbrechen. */
-function open(dialog: HTMLElement, onEscape: () => void): () => void {
+export function open(dialog: HTMLElement, onEscape: () => void): () => void {
   const previousFocus = document.activeElement as HTMLElement | null;
   backdrop.replaceChildren(dialog);
   backdrop.hidden = false;
@@ -29,7 +29,7 @@ function open(dialog: HTMLElement, onEscape: () => void): () => void {
   };
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(
+export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Record<string, unknown> = {},
   ...children: (Node | string)[]

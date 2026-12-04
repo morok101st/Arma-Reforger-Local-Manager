@@ -203,3 +203,11 @@ pub struct BasicSettingsSaveResult {
     pub errors: BTreeMap<BasicSettingsField, String>,
     pub message: String,
 }
+
+/// Ergebnis des Log-Exports für die Oberfläche.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedLogExport {
+    pub path: String,
+    pub preview: rms_core::logexport::Preview,
+}

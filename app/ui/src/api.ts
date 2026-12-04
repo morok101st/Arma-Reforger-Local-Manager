@@ -130,6 +130,34 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+export interface LogSession {
+  id: string;
+  started: string;
+  sizeBytes: number;
+  files: number;
+}
+
+export interface LogRedaction {
+  userName: boolean;
+  computerName: boolean;
+  serverAddress: boolean;
+  ipAddress: boolean;
+}
+
+export interface LogPreview {
+  sessions: number;
+  files: number;
+  sizeBytes: number;
+  counts: { userName: number; computerName: number; serverAddress: number; ipAddress: number };
+  skipped: number;
+  tooLarge: boolean;
+}
+
+export interface SavedLogExport {
+  path: string;
+  preview: LogPreview;
+}
+
 export const api = {
   loadApp: () => invoke<AppView>("load_app"),
   selectProfile: (id: string | null) => invoke<void>("select_profile", { id }),
@@ -151,6 +179,10 @@ export const api = {
   saveBasicSettings: (input: BasicSettingsInput) => invoke<BasicSettingsSaveResult>("save_basic_settings", { input }),
   browseFolder: (current: string) => invoke<string | null>("browse_folder", { current }),
   browseExe: (current: string) => invoke<string | null>("browse_exe", { current }),
+  logSessions: () => invoke<LogSession[]>("log_sessions"),
+  logExportPreview: (ids: string[], redaction: LogRedaction) => invoke<LogPreview>("log_export_preview", { ids, redaction }),
+  logExportSave: (ids: string[], redaction: LogRedaction, comment: string) =>
+    invoke<SavedLogExport | null>("log_export_save", { ids, redaction, comment }),
   openLink: (target: "repository" | "releases") => invoke<void>("open_link", { target }),
   pickArmmImport: () => invoke<ImportPreview | null>("pick_armm_import"),
   cancelArmmImport: () => invoke<void>("cancel_armm_import"),
