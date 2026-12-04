@@ -3,7 +3,7 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rms_core::addons::{AddonHealth, InstalledAddon, normalize_download_dir, resolve_mods_root, scan};
+use rms_core::addons::{AddonHealth, InstalledAddon, mod_folder_to_open, normalize_download_dir, resolve_mods_root, scan};
 
 const ID: &str = "660E395AD366D1F7";
 
@@ -156,4 +156,23 @@ fn folder_with_the_mods_maps_to_itself() {
 #[test]
 fn without_download_folder_the_client_default_is_used() {
     assert!(resolve_mods_root(None).ends_with(r"My Games\ArmaReforger\addons"));
+}
+
+#[test]
+fn mod_folder_to_open_prefers_addons_and_falls_back_to_the_target_folder() {
+    let temp = common::temp_dir();
+    let base = temp.path().to_string_lossy().into_owned();
+
+    // Vor dem ersten Sync gibt es nur den Zielordner.
+    assert_eq!(mod_folder_to_open(Some(&base)), Some((temp.path().to_path_buf(), false)));
+
+    std::fs::create_dir(temp.path().join("addons")).unwrap();
+    assert_eq!(mod_folder_to_open(Some(&base)), Some((temp.path().join("addons"), true)));
+    // Wer schon den Ordner addons eingetragen hat, bekommt denselben.
+    let addons = temp.path().join("addons").to_string_lossy().into_owned();
+    assert_eq!(mod_folder_to_open(Some(&addons)), Some((temp.path().join("addons"), true)));
+
+    assert_eq!(mod_folder_to_open(None), None);
+    assert_eq!(mod_folder_to_open(Some("  ")), None);
+    assert_eq!(mod_folder_to_open(Some(&temp.path().join("gibt-es-nicht").to_string_lossy())), None);
 }

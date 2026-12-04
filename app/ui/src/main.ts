@@ -69,6 +69,7 @@ const ui = {
   sync: $<HTMLButtonElement>("#sync"),
   refresh: $<HTMLButtonElement>("#refresh"),
   join: $<HTMLButtonElement>("#join"),
+  openModFolder: $<HTMLButtonElement>("#open-mod-folder"),
   startGame: $<HTMLButtonElement>("#start-game"),
   joinNotice: $("#join-notice"),
   joinNoticeTitle: $("#join-notice-title"),
@@ -272,6 +273,8 @@ function renderOverview() {
   ui.hint.textContent = [`Adresse: ${address}`, `Zielordner: ${dir}`, profile.stand].filter((part) => part.trim()).join("  ·  ");
   ui.summary.textContent = profile.summary;
   ui.sync.classList.toggle("attention", (profile.overview?.open ?? 0) > 0);
+  // Nur bei einem gespeicherten Zielordner, den die App dann öffnen kann.
+  ui.openModFolder.hidden = !profile.saved?.downloadDir?.trim();
   ui.progress.style.width = `${Math.min(100, (profile.progressDone / profile.progressTotal) * 100)}%`;
   ui.status.textContent = profile.status;
   ui.status.classList.toggle("error", profile.statusIsError);
@@ -733,6 +736,21 @@ async function join() {
   render();
 }
 
+/** Öffnet den Mod-Ordner des gespeicherten Servers im Explorer. */
+async function openModFolder() {
+  const profile = selected();
+  if (!profile?.saved) {
+    return;
+  }
+  try {
+    const result = await api.openModFolder(profile.id);
+    setStatus(profile, result.message, result.isError);
+  } catch (problem) {
+    setStatus(profile, String(problem), true);
+  }
+  renderOverview();
+}
+
 /** Startet das Spiel mit den Mods dieses Servers, ohne ihm beizutreten. */
 async function startGame() {
   const profile = selected();
@@ -971,6 +989,7 @@ function bindSidebar() {
   ui.refresh.addEventListener("click", () => void refresh());
   ui.join.addEventListener("click", () => void join());
   ui.startGame.addEventListener("click", () => void startGame());
+  ui.openModFolder.addEventListener("click", () => void openModFolder());
 }
 
 // --- Updates ---

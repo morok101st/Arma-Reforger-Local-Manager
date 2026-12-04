@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rms_core::addons::{ModEntry, compare, normalize_download_dir, resolve_mods_root, scan};
+use rms_core::addons::{ModEntry, compare, mod_folder_to_open, normalize_download_dir, resolve_mods_root, scan};
 use rms_core::armm::{ArmmImport, ImportedGameServer, MAX_IMPORT_BYTES, parse_sync_file};
 use rms_core::client::args::{combine_server_address, is_valid_server_address, steam_launch_options};
 use rms_core::client::{launcher, password_file};
@@ -582,6 +582,21 @@ pub async fn join_server(state: State<'_, AppState>, id: String) -> CommandResul
     Ok(Message::info(
         "Das Spiel startet und tritt dem Server bei. Klappt das nicht, bleibt es im Hauptmenü, und du kannst selbst beitreten.",
     ))
+}
+
+/// Öffnet den Mod-Ordner dieses Servers im Explorer, den Unterordner `addons`, solange es ihn gibt.
+#[tauri::command]
+pub fn open_mod_folder(state: State<'_, AppState>, id: String) -> CommandResult<Message> {
+    let profile = state.profile(&id).ok_or("Bitte den Server zuerst in den Einstellungen speichern.")?;
+    let Some((folder, is_addons)) = mod_folder_to_open(profile.download_dir.as_deref()) else {
+        return Ok(Message::error("Der Zielordner dieses Servers ist nicht eingetragen oder existiert nicht."));
+    };
+    launcher::open_folder(&folder).map_err(|problem| format!("Der Ordner konnte nicht geöffnet werden: {problem}"))?;
+    if is_addons {
+        Ok(Message::info("Der Mod-Ordner wurde geöffnet."))
+    } else {
+        Ok(Message::info("Der Unterordner addons gibt es noch nicht, geöffnet wurde der Zielordner. Er entsteht beim ersten Sync."))
+    }
 }
 
 /// Startet das Spiel mit dem Mod-Ordner dieses Servers, ohne ihm beizutreten.

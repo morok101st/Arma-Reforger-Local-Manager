@@ -59,6 +59,24 @@ pub fn start_game(settings: &AppSettings, profile: &ServerProfile, paths: &AppPa
     launch(&exe, &build_start(profile.download_dir.as_deref(), &logs_dir.to_string_lossy()))
 }
 
+/// Öffnet einen Ordner im Explorer. Der Pfad kommt vom Backend aus dem gespeicherten Server, nie von der Oberfläche.
+pub fn open_folder(folder: &Path) -> Result<(), String> {
+    if !folder.is_dir() {
+        return Err("Der Ordner gibt es nicht.".into());
+    }
+    let file = wide(folder.as_os_str());
+    let verb = wide("open");
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: u32::try_from(size_of::<SHELLEXECUTEINFOW>()).expect("klein"),
+        lpVerb: pcwstr(&verb),
+        lpFile: pcwstr(&file),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY: Texte nullterminiert und bis nach dem Aufruf gültig.
+    unsafe { ShellExecuteExW(&raw mut info) }.map_err(|error| error.message())
+}
+
 /// Öffnet eine feste Adresse der App (Projektseite, Versionen) im Standardbrowser.
 pub fn open_url(url: &str) -> Result<(), String> {
     if !url.starts_with("https://") {
