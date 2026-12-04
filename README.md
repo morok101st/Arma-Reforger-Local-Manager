@@ -125,7 +125,7 @@ Dies ist kein offizielles Produkt von Bohemia Interactive.
 
 ## Probleme melden
 
-Nenne deine Version (steht in der Titelleiste und links unten in der App), beschreibe, was du geklickt hast und was passiert ist, und hänge die Logs an. Am einfachsten geht das mit dem Assistenten **Spiel-Logs exportieren** (links unten, unter „Nach Updates suchen“):
+Nenne deine Version (steht in der Titelleiste und links unten in der App), beschreibe, was du geklickt hast und was passiert ist, und hänge die Logs an. Am einfachsten geht das mit dem Assistenten: links auf **Spiel-Logs exportieren** klicken (unter „Grundeinstellungen“).
 
 1. **Spielsitzung wählen:** Eine Spielsitzung ist ein Start von Arma Reforger über diese App, beim Sync oder bei „Direkt beitreten“. Du kannst bis zu drei der neuesten wählen. Spiele, die du ohne die App startest, sind nicht enthalten.
 2. **Datenschutz:** Windows-Benutzername, Computername, die Adresse deiner eingetragenen Server und weitere IP-Adressen werden auf Wunsch durch Platzhalter wie `<BENUTZER>` oder `<IP>` ersetzt. Die App zeigt, an wie vielen Stellen das passiert. Spielversionen und lokale Adressen bleiben lesbar.

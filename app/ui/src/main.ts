@@ -905,6 +905,7 @@ function bindSidebar() {
   $("#armm-disconnect").addEventListener("click", () => void disconnectArmm());
   $("#remove-server").addEventListener("click", () => void removeProfile());
   $("#basic-settings").addEventListener("click", () => void basicSettingsDialog());
+  $("#log-export").addEventListener("click", () => void exportLogs());
   document.querySelectorAll<HTMLAnchorElement>("[data-link]").forEach((link) =>
     link.addEventListener("click", (event) => {
       event.preventDefault();
@@ -1000,10 +1001,6 @@ async function exportLogs() {
 
 function bindUpdate() {
   $("#update-button").addEventListener("click", () => void installUpdate());
-  $("#log-export").addEventListener("click", (event) => {
-    event.preventDefault();
-    void exportLogs();
-  });
   $("#update-check").addEventListener("click", (event) => {
     event.preventDefault();
     void checkForUpdate(true);

@@ -85,8 +85,8 @@ WICHTIG
 RÜCKMELDUNG BEI PROBLEMEN
 Bitte die Version nennen (steht in der Titelleiste und links unten in der App) und beschreiben,
 was du geklickt hast und was passiert ist.
-Die Logs exportierst du am einfachsten mit "Spiel-Logs exportieren" links unten, unter
-"Nach Updates suchen". Der Assistent fragt vier Dinge ab:
+Die Logs exportierst du am einfachsten mit dem Knopf "Spiel-Logs exportieren" links,
+unter "Grundeinstellungen". Der Assistent fragt vier Dinge ab:
   1. Spielsitzung: ein Start des Spiels über die App (Sync oder "Direkt beitreten"), bis zu drei
      der neuesten. Spiele ohne die App sind nicht enthalten.
   2. Datenschutz: Benutzername, Computername, Server-Adresse und weitere IP-Adressen auf
