@@ -1,0 +1,16 @@
+{
+  "format": "armm-sync",
+  "formatVersion": 1,
+  "name": "Event-Training",
+  "armm": {
+    "baseUrl": "https://armm.example.org",
+    "modsetId": 7,
+    "exportPath": "/api/sync/modsets/7/export",
+    "accessKey": "armm_sync_nur_fuer_die_vorschau"
+  },
+  "gameServer": {
+    "host": "events.example.org",
+    "port": 2002,
+    "passwordRequired": true
+  }
+}
