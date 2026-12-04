@@ -2807,7 +2807,7 @@ dependencies = [
 
 [[package]]
 name = "reforger-sync-launch"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "jiff 1.1.0",
  "rms-core",
@@ -2938,7 +2938,7 @@ dependencies = [
 
 [[package]]
 name = "rms-cli"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "rms-core",
  "tokio",
@@ -2947,7 +2947,7 @@ dependencies = [
 
 [[package]]
 name = "rms-core"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "dirs",
  "jiff 1.1.0",

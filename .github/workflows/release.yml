@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Der Release-Text braucht den vorherigen Tag.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -69,6 +71,18 @@ jobs:
           $hashFile = Join-Path publish 'SHA256SUMS.txt'
           [IO.File]::WriteAllText($hashFile, ($hashes -join "`n") + "`n")
           $fence = '```'
-          $notes = "Installation: $($setup.Name) herunterladen und starten. Die App landet in %LOCALAPPDATA%\Programs\ReforgerSyncLaunch, ohne Administratorrechte, und meldet künftige Updates selbst. Eine bisher entpackte Version im selben Ordner wird ersetzt. Einstellungen, Passwörter und Mods bleiben erhalten.`n`nOhne Installation: $($zip.Name) entpacken. Diese Variante aktualisiert sich nicht selbst.`n`nVoraussetzungen: Windows 10 oder 11 (64 Bit), WebView2, Steam und Arma Reforger.`n`nSHA-256:`n$fence`n$($hashes -join "`n")`n$fence"
+          # Oben stehen die Änderungen zur vorherigen Version, danach kurz die Installation. Der Text der Änderungen
+          # liegt in release-notes\<Tag>.md. Fehlt die Datei, nimmt der Release die Commit-Titel seit dem letzten Tag.
+          $previous = (git describe --tags --abbrev=0 "$tag^" 2>$null)
+          $notesFile = Join-Path release-notes "$tag.md"
+          if (Test-Path $notesFile) {
+            $changes = (Get-Content $notesFile -Raw -Encoding UTF8).Trim()
+          } else {
+            Write-Warning "release-notes\$tag.md fehlt, der Text besteht aus den Commit-Titeln."
+            $range = if ($previous) { "$previous..$tag" } else { $tag }
+            $changes = ((git log --no-merges --pretty=format:'- %s' $range) -join "`n")
+          }
+          $since = if ($previous) { "Änderungen seit $previous" } else { 'Änderungen' }
+          $notes = "## $since`n`n$changes`n`n## Installation`n`n$($setup.Name) herunterladen und starten. Die App landet in %LOCALAPPDATA%\Programs\ReforgerSyncLaunch, ohne Administratorrechte, und meldet künftige Updates selbst. Eine bisher entpackte Version im selben Ordner wird ersetzt. Einstellungen, Passwörter und Mods bleiben erhalten. Ohne Installation: $($zip.Name) entpacken, diese Variante aktualisiert sich nicht selbst. Voraussetzungen: Windows 10 oder 11 (64 Bit), WebView2, Steam und Arma Reforger.`n`nSHA-256:`n$fence`n$($hashes -join "`n")`n$fence"
           & gh release create $tag $setup.FullName $zip.FullName $latest.FullName $hashFile --verify-tag --title "Reforger Sync & Launch $tag" --notes $notes
           if ($LASTEXITCODE -ne 0) { throw 'Release konnte nicht erstellt werden' }
