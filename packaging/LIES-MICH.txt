@@ -58,6 +58,9 @@ Spiel, und "Jetzt synchronisieren" klappt auch, wenn der Spielserver gerade aus 
 BENUTZUNG
 - "Jetzt synchronisieren" lädt fehlende Mods und bringt alle auf die Version des Servers.
   Das Spielfenster bleibt dabei ausgeblendet. Das erste Mal kann das lange dauern.
+- "Spiel starten" startet Arma Reforger mit den Mods dieses Servers, ohne ihm beizutreten.
+  Du suchst dir dann im Spiel selbst einen Server. Ist in der Übersicht noch etwas offen, fragt
+  die App vorher nach. Auch hier sind Beitreten und Sync gesperrt, bis das Spiel geschlossen ist.
 - "Direkt beitreten" gleicht die Mods vorher noch einmal ab, startet das Spiel und verbindet
   mit dem Server. Bis das Spielfenster erscheint, kann es eine Minute dauern. Die App zeigt das
   an und sperrt Beitreten und Sync, bis das Spiel wieder geschlossen ist.
@@ -99,7 +102,7 @@ Alternativ die Ordner selbst schicken. Darin steht kein Passwort, aber die Serve
 und dein Windows-Benutzername:
   %LOCALAPPDATA%\ReforgerModSync\logs        (Dateien app.*.log)
   %LOCALAPPDATA%\ReforgerModSync\clientlogs
-Aufgehoben werden die Protokolle der letzten 14 Tage und die Spiel-Logs der letzten 10 Läufe.
+Aufgehoben werden die Protokolle der letzten 14 Tage und die Spiel-Logs der letzten 10 Spielsitzungen.
 
 ENTFERNEN
 Ordner der App löschen, danach %APPDATA%\ReforgerModSync und

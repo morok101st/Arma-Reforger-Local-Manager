@@ -13,6 +13,7 @@ Beim Beitritt zu einem Server lädt Arma Reforger fehlende Mods erst dann, und d
 - **Mods abgleichen:** Holt die Mod-Liste aus dem Eintrag des Servers bei Bohemia und zeigt, welche Mods fehlen, veraltet oder aktuell sind.
 - **Mods laden:** Bringt alle Mods auf die Version des Servers. Das Spielfenster bleibt dabei ausgeblendet.
 - **Direkt beitreten:** Gleicht die Mods vorher noch einmal ab, startet das Spiel und verbindet dich mit dem Server. Bis das Spiel läuft, zeigt die App das deutlich an und nimmt keinen zweiten Klick an.
+- **Spiel starten:** Startet das Spiel mit den Mods dieses Servers, ohne ihm beizutreten, zum Beispiel um selbst im Spiel einen Server zu suchen.
 - **Mehrere Server verwalten:** Jeder Server hat seine eigene Adresse, sein Passwort und seinen Zielordner. Weitere Server legst du links mit **Server hinzufügen** an.
 - **Server aus ARMM importieren:** Mit einer Importdatei (`.json`) aus ARMM legst du einen Server per Klick an. Seine Mod-Liste kommt dann direkt aus ARMM: Prüfen geht in Sekunden ohne Spielstart, und laden kannst du auch, wenn der Spielserver gerade aus ist.
 - **Spiel-Logs exportieren:** Ein Assistent packt die Logs deiner letzten Spielsitzungen in eine ZIP-Datei, auf Wunsch mit unkenntlich gemachten persönlichen Angaben und einem Kommentar. Gesendet wird nichts, du gibst die Datei selbst weiter.
@@ -103,11 +104,12 @@ Der Button **Grundeinstellungen** links unten gilt für alle Server. Die Standar
 1. Das Spiel schließen.
 2. Optional in der **Übersicht** auf **Neu prüfen** klicken. Das holt nur die Mod-Liste und zeigt, was fehlt, ohne etwas herunterzuladen.
 3. Auf **Jetzt synchronisieren** klicken. Das erste Mal kann das lange dauern. Während des Laufs wird daraus **Abbrechen**, bereits geladene Mods bleiben dabei erhalten.
-4. Auf **Direkt beitreten** klicken, sobald alles aktuell ist. Die App gleicht vorher noch einmal ab: Ein aus ARMM importierter Server holt dafür seine Mod-Liste frisch aus ARMM, bei anderen Servern wird der Zielordner neu mit der zuletzt geholten Liste verglichen. Passt etwas nicht, fragt sie nach. Danach startet das Spiel. Das kann eine Minute dauern, die App zeigt es deutlich an. Solange das Spiel startet oder läuft, sind Beitreten, Synchronisieren und Prüfen gesperrt.
+4. Auf **Direkt beitreten** klicken, sobald alles aktuell ist. Die App gleicht vorher noch einmal ab: Ein aus ARMM importierter Server holt dafür seine Mod-Liste frisch aus ARMM, bei anderen Servern wird der Zielordner neu mit der zuletzt geholten Liste verglichen. Passt etwas nicht, fragt sie nach. Danach startet das Spiel. Das kann eine Minute dauern, die App zeigt es deutlich an. Solange das Spiel startet oder läuft, sind Beitreten, Spiel starten, Synchronisieren und Prüfen gesperrt.
+5. Alternativ auf **Spiel starten** klicken. Das startet Arma Reforger mit den Mods dieses Servers, aber ohne ihm beizutreten. Du kannst dann im Spiel selbst einen Server wählen. Sind laut Übersicht noch Mods offen, fragt die App vorher nach. Hier gibt es keinen neuen Abgleich, synchronisiere am besten vorher.
 
 ![Hinweis, solange das Spiel läuft](.github/screenshots/beitreten.png)
 
-Beim Schließen des Fensters wird die App beendet. Ein laufender Sync bricht dabei ab, vorher fragt die App nach. Das Spiel läuft nach „Direkt beitreten“ auch ohne die App weiter.
+Beim Schließen des Fensters wird die App beendet. Ein laufender Sync bricht dabei ab, vorher fragt die App nach. Das Spiel läuft nach „Direkt beitreten“ und „Spiel starten“ auch ohne die App weiter.
 
 ## Gut zu wissen
 
@@ -132,6 +134,12 @@ Nenne deine Version (steht in der Titelleiste und links unten in der App), besch
 3. **Kommentar:** Optional ein kurzer Text, der als `kommentar.txt` in die ZIP kommt. Bitte keine Passwörter oder persönlichen Daten.
 4. **Zusammenfassung:** Du siehst, was in die ZIP kommt, und wählst den Speicherort. Die Datei heißt `Reforger-Logs-<Datum>.zip`.
 
+![Schritt 1: Spielsitzung wählen](.github/screenshots/logs-sitzungen.png)
+
+![Schritt 2: Datenschutz](.github/screenshots/logs-datenschutz.png)
+
+![Schritt 4: Zusammenfassung](.github/screenshots/logs-zusammenfassung.png)
+
 Immer ausgeschlossen sind die Passwortdatei und alle Dateien, die keine Textlogs sind. Die Logs enthalten Angaben zu deiner Hardware, etwa Prozessor und Grafikkarte, das hilft bei der Fehlersuche. Die ZIP darf höchstens 25 MB groß sein. Sieh sie dir vor dem Weitergeben an. Hochgeladen wird nichts, einen Upload gibt es noch nicht.
 
 Willst du die Ordner lieber selbst schicken: Darin steht kein Passwort, aber die Server-Adresse und dein Windows-Benutzername.
@@ -141,7 +149,7 @@ Willst du die Ordner lieber selbst schicken: Darin steht kein Passwort, aber die
 %LOCALAPPDATA%\ReforgerModSync\clientlogs
 ```
 
-Die App hebt die Protokolle der letzten 14 Tage und die Spiel-Logs der letzten 10 Läufe auf, ältere löscht sie selbst. Exportiere oder schicke sie deshalb bald nach dem Problem.
+Die App hebt die Protokolle der letzten 14 Tage und die Spiel-Logs der letzten 10 Spielsitzungen auf, ältere löscht sie selbst. Exportiere oder schicke sie deshalb bald nach dem Problem.
 
 ## Entfernen
 
@@ -161,6 +169,7 @@ Die App spricht weder mit Bohemia noch mit dem Spielserver. Sie startet den Spie
 | Richtung | Schnittstelle | Inhalt |
 |---|---|---|
 | App → Hilfs-Mod | Startparameter | `-rmsServer`, `-rmsMods`, `-rmsModset` oder `-rmsJoin` sagen ihr, was zu tun ist. Ohne sie macht sie nichts |
+| App → Spielclient | Startparameter bei „Spiel starten“: `-addonsDir`, `-addonDownloadDir` (der Zielordner) und `-logsDir` | Das Spiel startet normal mit den Mods des Servers. Ohne Hilfs-Mod, ohne Beitritt, ohne Passwort |
 | App → Hilfs-Mod | Datei `rms_modset.txt` im Profil des Clients (nur ARMM-Server) | Die Mods aus ARMM, je Zeile ID, Version, Name und ob sie zu laden ist. Nichts Geheimes, die App löscht sie nach dem Lauf |
 | App → GitHub | HTTPS `GET …/releases/latest/download/latest.json` beim Start und über „Nach Updates suchen“, bei einem Update dann der darin genannte Installer | Versionsnummer, Signatur und Adresse des Installers. Installiert wird nur mit gültiger Signatur |
 | App → ARMM | HTTPS `GET {baseUrl}{exportPath}` (beides aus der Importdatei) mit `Authorization: Bearer <Schlüssel>` (nur ARMM-Server) | Die Mod-Liste des Modsets. Nur `https`, keine Umleitung auf `http`, Zeitlimit 15 s |
@@ -349,6 +358,32 @@ sequenceDiagram
     end
     Note over A,D: Nach 2 Minuten oder beim Schließen der App<br/>löscht die App die Passwortdatei, falls sie noch da ist
 ```
+
+### Spiel starten
+
+Das Spiel startet wie bei „Direkt beitreten“ über den BattlEye-Starter, mit deinem echten Profil und sichtbar, aber ohne Hilfs-Mod und ohne Passwort. Die App übergibt nur den Zielordner des Servers (`-addonsDir`, `-addonDownloadDir`, dasselbe wie in den Steam-Startoptionen) und den Log-Ordner der Spielsitzung. Es gibt keinen neuen Abgleich, die App fragt nur nach, wenn die Übersicht noch offene Mods zeigt. Danach sperrt sie wie beim Beitritt alle Aktionen, bis das Spiel geschlossen ist.
+
+```mermaid
+sequenceDiagram
+    actor N as Nutzer
+    participant A as App
+    participant H as Spielclient
+
+    N->>A: Klick auf „Spiel starten“
+    opt Übersicht zeigt offene Mods
+        A-->>N: Rückfrage „Trotzdem starten“
+        N->>A: Bestätigung
+    end
+    A->>A: Vorprüfung: Steam läuft, Spiel geschlossen, Client da
+    A->>H: ArmaReforger_BE.exe starten mit -addonsDir -addonDownloadDir -logsDir
+    A-->>N: Hinweis „Arma Reforger wird gestartet …“, Aktionen gesperrt
+    Note over A: Prüft alle paar Sekunden, ob das Spiel läuft,<br/>gibt nach dem Schließen alles wieder frei
+    Note over H: Hauptmenü, die Mods des Servers sind vorhanden.<br/>Server wählst du selbst im Spiel
+```
+
+### Spiel-Logs exportieren
+
+Der Assistent arbeitet nur auf deinem Rechner und stellt keine Netzwerkanfrage. Er liest die Textlogs (`.log`, `.txt`) der gewählten Spielsitzungen unter `%LOCALAPPDATA%\ReforgerModSync\clientlogs`, ersetzt auf Wunsch Benutzername, Computername, Server-Adressen und IP-Adressen durch Platzhalter und schreibt alles zusammen mit `info.txt` (App- und Windows-Version) und optional `kommentar.txt` in eine ZIP-Datei an einen Ort, den du im Speichern-Dialog wählst. Die Passwortdatei und alle anderen Dateitypen kommen nie hinein. Eine ZIP über 25 MB wird nicht erstellt.
 
 ## Entwicklung
 
