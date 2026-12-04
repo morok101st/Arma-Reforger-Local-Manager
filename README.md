@@ -15,6 +15,7 @@ Beim Beitritt zu einem Server lädt Arma Reforger fehlende Mods erst dann, und d
 - **Direkt beitreten:** Gleicht die Mods vorher noch einmal ab, startet das Spiel und verbindet dich mit dem Server. Bis das Spiel läuft, zeigt die App das deutlich an und nimmt keinen zweiten Klick an.
 - **Mehrere Server verwalten:** Jeder Server hat seine eigene Adresse, sein Passwort und seinen Zielordner. Weitere Server legst du links mit **Server hinzufügen** an.
 - **Server aus ARMM importieren:** Mit einer Importdatei (`.json`) aus ARMM legst du einen Server per Klick an. Seine Mod-Liste kommt dann direkt aus ARMM: Prüfen geht in Sekunden ohne Spielstart, und laden kannst du auch, wenn der Spielserver gerade aus ist.
+- **Spiel-Logs exportieren:** Ein Assistent packt die Logs deiner letzten Spielsitzungen in eine ZIP-Datei, auf Wunsch mit unkenntlich gemachten persönlichen Angaben und einem Kommentar. Gesendet wird nichts, du gibst die Datei selbst weiter.
 - **Updates per Klick:** Die installierte App meldet neue Versionen selbst und aktualisiert sich nach Rückfrage.
 
 Den Download übernimmt dein installierter Arma-Reforger-Client mit einer kleinen Hilfs-Mod, die dem Paket beiliegt. Das Tool spricht nicht selbst mit dem Bohemia Workshop.
@@ -124,14 +125,23 @@ Dies ist kein offizielles Produkt von Bohemia Interactive.
 
 ## Probleme melden
 
-Nenne deine Version (steht in der Titelleiste und links unten in der App), beschreibe, was du geklickt hast und was passiert ist, und schicke diese beiden Ordner mit. Darin steht kein Passwort, aber die Server-Adresse und dein Windows-Benutzername:
+Nenne deine Version (steht in der Titelleiste und links unten in der App), beschreibe, was du geklickt hast und was passiert ist, und hänge die Logs an. Am einfachsten geht das mit dem Assistenten **Spiel-Logs exportieren** (links unten, unter „Nach Updates suchen“):
+
+1. **Spielsitzung wählen:** Eine Spielsitzung ist ein Start von Arma Reforger über diese App, beim Sync oder bei „Direkt beitreten“. Du kannst bis zu drei der neuesten wählen. Spiele, die du ohne die App startest, sind nicht enthalten.
+2. **Datenschutz:** Windows-Benutzername, Computername, die Adresse deiner eingetragenen Server und weitere IP-Adressen werden auf Wunsch durch Platzhalter wie `<BENUTZER>` oder `<IP>` ersetzt. Die App zeigt, an wie vielen Stellen das passiert. Spielversionen und lokale Adressen bleiben lesbar.
+3. **Kommentar:** Optional ein kurzer Text, der als `kommentar.txt` in die ZIP kommt. Bitte keine Passwörter oder persönlichen Daten.
+4. **Zusammenfassung:** Du siehst, was in die ZIP kommt, und wählst den Speicherort. Die Datei heißt `Reforger-Logs-<Datum>.zip`.
+
+Immer ausgeschlossen sind die Passwortdatei und alle Dateien, die keine Textlogs sind. Die Logs enthalten Angaben zu deiner Hardware, etwa Prozessor und Grafikkarte, das hilft bei der Fehlersuche. Die ZIP darf höchstens 25 MB groß sein. Sieh sie dir vor dem Weitergeben an. Hochgeladen wird nichts, einen Upload gibt es noch nicht.
+
+Willst du die Ordner lieber selbst schicken: Darin steht kein Passwort, aber die Server-Adresse und dein Windows-Benutzername.
 
 ```
 %LOCALAPPDATA%\ReforgerModSync\logs
 %LOCALAPPDATA%\ReforgerModSync\clientlogs
 ```
 
-Die App hebt die Protokolle der letzten 14 Tage und die Spiel-Logs der letzten 10 Läufe auf, ältere löscht sie selbst. Schicke die Ordner deshalb bald nach dem Problem.
+Die App hebt die Protokolle der letzten 14 Tage und die Spiel-Logs der letzten 10 Läufe auf, ältere löscht sie selbst. Exportiere oder schicke sie deshalb bald nach dem Problem.
 
 ## Entfernen
 
