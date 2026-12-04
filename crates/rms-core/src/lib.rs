@@ -4,6 +4,7 @@ pub mod addons;
 pub mod armm;
 pub mod client;
 pub mod credentials;
+pub mod logexport;
 pub mod paths;
 pub mod settings;
 pub mod steam;

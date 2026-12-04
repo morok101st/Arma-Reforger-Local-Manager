@@ -16,6 +16,11 @@ pub const RUN_FOLDER_FORMAT: &str = "%Y%m%d-%H%M%S-%3f";
 /// Auch das ältere Format ohne Millisekunden (vor 0.4.0), damit diese Ordner nicht ewig liegen bleiben.
 static RUN_FOLDER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]{8}-[0-9]{6}(-[0-9]{3})?$").unwrap());
 
+/// `true`, wenn der Name ein Sitzungs-Ordner ist (Zeitstempel eines Laufs).
+pub fn is_run_folder(name: &str) -> bool {
+    RUN_FOLDER.is_match(name)
+}
+
 /// Löscht die ältesten Lauf-Ordner, bis höchstens `keep` übrig sind. Ein gesperrter Ordner, etwa weil ein Client
 /// noch schreibt, bleibt liegen und wird beim nächsten Lauf erneut versucht. Liefert die Anzahl gelöschter Ordner.
 pub fn prune(client_logs_root: &Path, keep: usize) -> usize {
