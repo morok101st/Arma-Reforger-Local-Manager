@@ -58,6 +58,8 @@ Spiel, und "Jetzt synchronisieren" klappt auch, wenn der Spielserver gerade aus 
 BENUTZUNG
 - "Jetzt synchronisieren" lädt fehlende Mods und bringt alle auf die Version des Servers.
   Das Spielfenster bleibt dabei ausgeblendet. Das erste Mal kann das lange dauern.
+- "Modordner" (neben "Neu prüfen", sobald ein Zielordner eingetragen ist) öffnet den Ordner
+  mit den Mods dieses Servers im Explorer, also den Unterordner "addons" des Zielordners.
 - "Spiel starten" startet Arma Reforger mit den Mods dieses Servers, ohne ihm beizutreten.
   Du suchst dir dann im Spiel selbst einen Server. Ist in der Übersicht noch etwas offen, fragt
   die App vorher nach. Auch hier sind Beitreten und Sync gesperrt, bis das Spiel geschlossen ist.

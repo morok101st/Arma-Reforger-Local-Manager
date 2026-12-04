@@ -14,6 +14,7 @@ Beim Beitritt zu einem Server lädt Arma Reforger fehlende Mods erst dann, und d
 - **Mods laden:** Bringt alle Mods auf die Version des Servers. Das Spielfenster bleibt dabei ausgeblendet.
 - **Direkt beitreten:** Gleicht die Mods vorher noch einmal ab, startet das Spiel und verbindet dich mit dem Server. Bis das Spiel läuft, zeigt die App das deutlich an und nimmt keinen zweiten Klick an.
 - **Spiel starten:** Startet das Spiel mit den Mods dieses Servers, ohne ihm beizutreten, zum Beispiel um selbst im Spiel einen Server zu suchen.
+- **Modordner öffnen:** Mit **Modordner** öffnest du den Mod-Ordner eines Servers (der Unterordner `addons` des Zielordners) im Explorer, sobald ein Zielordner eingetragen ist.
 - **Mehrere Server verwalten:** Jeder Server hat seine eigene Adresse, sein Passwort und seinen Zielordner. Weitere Server legst du links mit **Server hinzufügen** an.
 - **Server aus ARMM importieren:** Mit einer Importdatei (`.json`) aus ARMM legst du einen Server per Klick an. Seine Mod-Liste kommt dann direkt aus ARMM: Prüfen geht in Sekunden ohne Spielstart, und laden kannst du auch, wenn der Spielserver gerade aus ist.
 - **Spiel-Logs exportieren:** Ein Assistent packt die Logs deiner letzten Spielsitzungen in eine ZIP-Datei, auf Wunsch mit unkenntlich gemachten persönlichen Angaben und einem Kommentar. Gesendet wird nichts, du gibst die Datei selbst weiter.
@@ -105,7 +106,8 @@ Der Button **Grundeinstellungen** links unten gilt für alle Server. Die Standar
 2. Optional in der **Übersicht** auf **Neu prüfen** klicken. Das holt nur die Mod-Liste und zeigt, was fehlt, ohne etwas herunterzuladen.
 3. Auf **Jetzt synchronisieren** klicken. Das erste Mal kann das lange dauern. Während des Laufs wird daraus **Abbrechen**, bereits geladene Mods bleiben dabei erhalten.
 4. Auf **Direkt beitreten** klicken, sobald alles aktuell ist. Die App gleicht vorher noch einmal ab: Ein aus ARMM importierter Server holt dafür seine Mod-Liste frisch aus ARMM, bei anderen Servern wird der Zielordner neu mit der zuletzt geholten Liste verglichen. Passt etwas nicht, fragt sie nach. Danach startet das Spiel. Das kann eine Minute dauern, die App zeigt es deutlich an. Solange das Spiel startet oder läuft, sind Beitreten, Spiel starten, Synchronisieren und Prüfen gesperrt.
-5. Alternativ auf **Spiel starten** klicken. Das startet Arma Reforger mit den Mods dieses Servers, aber ohne ihm beizutreten. Du kannst dann im Spiel selbst einen Server wählen. Sind laut Übersicht noch Mods offen, fragt die App vorher nach. Hier gibt es keinen neuen Abgleich, synchronisiere am besten vorher.
+5. Mit **Modordner** öffnest du den Ordner mit den Mods dieses Servers im Explorer, zum Beispiel um nachzusehen, was dort liegt. Es gibt ihn, sobald ein Zielordner eingetragen ist. Gibt es den Unterordner `addons` noch nicht, öffnet sich der Zielordner.
+6. Alternativ auf **Spiel starten** klicken. Das startet Arma Reforger mit den Mods dieses Servers, aber ohne ihm beizutreten. Du kannst dann im Spiel selbst einen Server wählen. Sind laut Übersicht noch Mods offen, fragt die App vorher nach. Hier gibt es keinen neuen Abgleich, synchronisiere am besten vorher.
 
 ![Hinweis, solange das Spiel läuft](.github/screenshots/beitreten.png)
 
