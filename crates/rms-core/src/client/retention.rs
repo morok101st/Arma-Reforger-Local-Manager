@@ -6,7 +6,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use chrono::Local;
 use regex::Regex;
 
 pub const KEEP_RUNS: usize = 10;
@@ -39,11 +38,11 @@ pub fn prune(client_logs_root: &Path, keep: usize) -> usize {
 /// Legt den Log-Ordner für einen neuen Lauf an und lässt danach genau `KEEP_RUNS` Läufe übrig.
 pub fn create_run_folder(client_logs_root: &Path) -> io::Result<PathBuf> {
     prune(client_logs_root, KEEP_RUNS - 1);
-    let mut folder = client_logs_root.join(Local::now().format(RUN_FOLDER_FORMAT).to_string());
+    let mut folder = client_logs_root.join(jiff::ZonedDateTime::now().strftime(RUN_FOLDER_FORMAT).to_string());
     // Zwei Läufe in derselben Millisekunde: den zweiten etwas später benennen statt Logs zu mischen.
     while folder.exists() {
         std::thread::sleep(std::time::Duration::from_millis(1));
-        folder = client_logs_root.join(Local::now().format(RUN_FOLDER_FORMAT).to_string());
+        folder = client_logs_root.join(jiff::ZonedDateTime::now().strftime(RUN_FOLDER_FORMAT).to_string());
     }
     fs::create_dir_all(&folder)?;
     Ok(folder)

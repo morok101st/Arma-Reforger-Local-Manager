@@ -2809,7 +2809,7 @@ dependencies = [
 name = "reforger-sync-launch"
 version = "0.6.2"
 dependencies = [
- "chrono",
+ "jiff 1.1.0",
  "rms-core",
  "serde",
  "serde_json",
@@ -2949,8 +2949,8 @@ dependencies = [
 name = "rms-core"
 version = "0.6.2"
 dependencies = [
- "chrono",
  "dirs",
+ "jiff 1.1.0",
  "regex",
  "serde",
  "serde_json",

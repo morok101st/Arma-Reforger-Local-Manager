@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use chrono::Local;
 use rms_core::addons::{ModEntry, compare, normalize_download_dir, resolve_mods_root, scan};
 use rms_core::armm::{ArmmImport, ImportedGameServer, MAX_IMPORT_BYTES, parse_sync_file};
 use rms_core::client::args::{combine_server_address, is_valid_server_address, steam_launch_options};
@@ -136,7 +135,7 @@ impl AppState {
     fn cached_overview(&self, profile: &ServerProfile) -> Option<Overview> {
         let list = self.cache.load(&profile.id)?;
         let installed = scan(&resolve_mods_root(profile.download_dir.as_deref()));
-        let stand = format!("Liste vom {}{}", list.fetched_at.format("%d.%m.%Y %H:%M"), source_suffix(profile));
+        let stand = format!("Liste vom {}{}", list.fetched_at.strftime("%d.%m.%Y %H:%M"), source_suffix(profile));
         Some(Overview::from_comparison(&compare(&list.mods, &installed), stand))
     }
 
@@ -351,7 +350,7 @@ fn source_suffix(profile: &ServerProfile) -> &'static str {
 }
 
 fn now_stand(profile: &ServerProfile) -> String {
-    format!("Liste vom {}{}", Local::now().format("%d.%m.%Y %H:%M"), source_suffix(profile))
+    format!("Liste vom {}{}", jiff::ZonedDateTime::now().strftime("%d.%m.%Y %H:%M"), source_suffix(profile))
 }
 
 fn finish(result: &SyncResult, ok_outcome: bool, profile: &ServerProfile) -> RunResult {

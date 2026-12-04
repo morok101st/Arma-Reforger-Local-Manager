@@ -132,7 +132,7 @@ fn status(settings: &AppSettings) -> ExitCode {
         };
 
         let mut comparison = compare(&list.mods, &addons);
-        println!("  Modset:     {} (Stand {})", ModSummary::from_comparison(&comparison).text, list.fetched_at.format("%d.%m.%Y %H:%M"));
+        println!("  Modset:     {} (Stand {})", ModSummary::from_comparison(&comparison).text, list.fetched_at.strftime("%d.%m.%Y %H:%M"));
         sort_open_first(&mut comparison);
         for mod_state in comparison.iter().filter(|mod_state| mod_state.state != ModState::Current) {
             println!(

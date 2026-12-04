@@ -5,7 +5,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, FixedOffset, Local, SecondsFormat};
+use jiff::civil;
+use jiff::tz::TimeZone;
+use jiff::{Timestamp, ZonedDateTime};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::addons::ModEntry;
@@ -14,27 +16,28 @@ use crate::addons::ModEntry;
 #[serde(rename_all = "PascalCase")]
 pub struct CachedModList {
     #[serde(serialize_with = "write_time", deserialize_with = "read_time")]
-    pub fetched_at: DateTime<FixedOffset>,
+    pub fetched_at: ZonedDateTime,
     pub mods: Vec<ModEntry>,
 }
 
 /// Mikrosekunden mit Zeitzone, so liest auch die C#-Vorgängerversion den Wert.
-fn write_time<S: Serializer>(time: &DateTime<FixedOffset>, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.serialize_str(&time.to_rfc3339_opts(SecondsFormat::Micros, false))
+fn write_time<S: Serializer>(time: &ZonedDateTime, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(&time.strftime("%Y-%m-%dT%H:%M:%S%.6f%:z").to_string())
 }
 
 /// Die C#-Vorgängerversion schreibt bis zu sieben Nachkommastellen und die Zeitzone, ältere Einträge auch ohne Zeitzone.
-fn read_time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<DateTime<FixedOffset>, D::Error> {
+fn read_time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<ZonedDateTime, D::Error> {
     let text = String::deserialize(deserializer)?;
-    DateTime::parse_from_rfc3339(&text)
-        .or_else(|_| {
-            chrono::NaiveDateTime::parse_from_str(&text, "%Y-%m-%dT%H:%M:%S%.f")
-                .map(|naive| naive.and_local_timezone(Local).single().map(|local| local.fixed_offset()))
-                .ok()
-                .flatten()
-                .ok_or(())
-        })
-        .map_err(|_| serde::de::Error::custom(format!("ungültige Zeit: {text}")))
+    parse_time(&text).ok_or_else(|| serde::de::Error::custom(format!("ungültige Zeit: {text}")))
+}
+
+/// Mit Zeitzone oder `Z` ein fester Zeitpunkt, ohne Zeitzone gilt die Ortszeit dieses Rechners.
+fn parse_time(text: &str) -> Option<ZonedDateTime> {
+    let zone = TimeZone::system();
+    text.parse::<Timestamp>()
+        .map(|timestamp| timestamp.to_zoned_datetime(zone.clone()))
+        .or_else(|_| text.parse::<civil::DateTime>().and_then(|naive| naive.to_zoned_datetime(zone)))
+        .ok()
 }
 
 pub struct ModListCache {
@@ -51,7 +54,7 @@ impl ModListCache {
         let path = self.path_for(profile_id);
         let mut temp_path = path.clone().into_os_string();
         temp_path.push(".tmp");
-        let entry = CachedModList { fetched_at: Local::now().fixed_offset(), mods: mods.to_vec() };
+        let entry = CachedModList { fetched_at: ZonedDateTime::now(), mods: mods.to_vec() };
         fs::write(&temp_path, serde_json::to_vec(&entry)?)?;
         fs::rename(&temp_path, &path)
     }

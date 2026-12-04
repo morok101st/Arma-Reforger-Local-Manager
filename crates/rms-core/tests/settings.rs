@@ -379,7 +379,7 @@ fn reads_the_cache_of_the_wpf_app() {
 
     let cached = ModListCache::new(temp.path()).load("a").unwrap();
 
-    assert_eq!(cached.fetched_at.to_rfc3339(), "2026-11-07T14:53:13.530123400+01:00");
+    assert_eq!(cached.fetched_at.timestamp().to_string(), "2026-11-07T13:53:13.5301234Z");
     assert_eq!(cached.mods[1], ModEntry::new("1A2B3C4D5E6F7003", "Beispiel ohne Version", None));
 }
 
@@ -393,7 +393,7 @@ fn writes_the_cache_in_the_format_of_the_wpf_app() {
     let written: serde_json::Value = serde_json::from_str(&fs::read_to_string(temp.path().join("a.json")).unwrap()).unwrap();
     assert_eq!(written["Mods"][0]["Id"], "1A2B3C4D5E6F7001");
     let time = written["FetchedAt"].as_str().unwrap();
-    assert!(chrono::DateTime::parse_from_rfc3339(time).is_ok(), "{time}");
+    assert!(time.parse::<jiff::Timestamp>().is_ok(), "{time}");
 }
 
 /// Schreibformat des Zwischenspeichers: genau sechs Nachkommastellen und Zeitzone mit Doppelpunkt.
