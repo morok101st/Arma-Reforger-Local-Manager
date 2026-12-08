@@ -4,6 +4,8 @@
 //! Eine Mod wird gefunden ueber (A) den lokalen Zwischenspeicher im Download-Ordner, (C) die Abhaengigkeiten
 //! bereits gefundener Mods oder (B) die Workshop-Suche nach ihrem Namen mit Abgleich der ID. Nicht gelistete
 //! Mods findet nur A oder C. Geprueft im Spike vom 2026-11-14 (91 von 91 Mods ohne Server).
+//! Bei A und C kann das Spiel einen leeren Eintrag liefern, zum Beispiel fuer eine geloeschte Abhaengigkeit
+//! einer installierten Mod: Kommen dessen Daten nicht, folgt die Suche (B).
 //!
 //! Suchen und Laden laufen nebeneinander: Jede gefundene Mod kommt in die Warteschlange und wird geladen,
 //! waehrend die Suche weitergeht.
@@ -36,12 +38,15 @@ class RMS_ModsetDownloader
 	protected const float MANAGER_WAIT_SECONDS = 5;
 	protected const float BACKEND_WAIT_SECONDS = 30;
 	protected const float DEPENDENCY_WAIT_SECONDS = 15;
+	//! Daten zu einem lokal bekannten Eintrag kommen schnell oder gar nicht.
+	protected const float LOCAL_WAIT_SECONDS = 10;
 
 	protected ref array<string> m_aIds = {};
 	protected ref array<string> m_aVersions = {};
 	protected ref array<string> m_aNames = {};
 	protected ref array<bool> m_aWanted = {};
 	protected ref array<bool> m_aSearched = {};
+	protected ref array<bool> m_aLocalFailed = {};
 	protected ref array<ref SCR_WorkshopItem> m_aItems = {};
 	protected ref map<string, ref SCR_WorkshopItem> m_mDependencies = new map<string, ref SCR_WorkshopItem>();
 
@@ -56,6 +61,7 @@ class RMS_ModsetDownloader
 	protected RMS_EModsetState m_eState = RMS_EModsetState.WAIT_MANAGER;
 	protected int m_iCursor;
 	protected int m_iResolvedThisRound;
+	protected bool m_bFromSearch;
 	protected bool m_bUseAnchors;
 	//! Mod, die gerade geladen wird, sonst -1.
 	protected int m_iDownload = -1;
@@ -85,6 +91,7 @@ class RMS_ModsetDownloader
 				m_aNames.Insert(parts[2]);
 				m_aWanted.Insert(parts[3] == "get");
 				m_aSearched.Insert(false);
+				m_aLocalFailed.Insert(false);
 				m_aItems.Insert(null);
 			}
 			if (file)
@@ -141,7 +148,7 @@ class RMS_ModsetDownloader
 				if (m_fWait > BACKEND_WAIT_SECONDS)
 				{
 					Log(string.Format("SEARCH_TIMEOUT %1", m_aIds[m_iCursor]));
-					Advance();
+					Skip();
 				}
 				break;
 			}
@@ -161,10 +168,18 @@ class RMS_ModsetDownloader
 					m_fWait = 0;
 					m_eState = RMS_EModsetState.WAIT_DEPENDENCIES;
 				}
+				else if (m_fWait > LOCAL_WAIT_SECONDS && !m_bFromSearch)
+				{
+					// Dieselbe Mod noch einmal, jetzt ueber die Suche.
+					Log(string.Format("LOCAL_TIMEOUT %1", m_aIds[m_iCursor]));
+					m_aLocalFailed[m_iCursor] = true;
+					m_fWait = 0;
+					m_eState = RMS_EModsetState.RESOLVE;
+				}
 				else if (m_fWait > BACKEND_WAIT_SECONDS)
 				{
 					Log(string.Format("DETAILS_TIMEOUT %1", m_aIds[m_iCursor]));
-					Advance();
+					Skip();
 				}
 				break;
 			}
@@ -202,6 +217,13 @@ class RMS_ModsetDownloader
 		m_eState = RMS_EModsetState.RESOLVE;
 	}
 
+	//! Diese Runde ohne Erfolg. In der naechsten wird auch der lokale Eintrag noch einmal versucht.
+	protected void Skip()
+	{
+		m_aLocalFailed[m_iCursor] = false;
+		Advance();
+	}
+
 	//! Sucht die naechste noch offene Mod. Anker (nicht zu ladende Mods) kommen erst dran, wenn ohne sie
 	//! etwas offen bliebe. Eine Runde wiederholt sich, solange sie etwas Neues gefunden hat.
 	protected void Resolve()
@@ -215,20 +237,23 @@ class RMS_ModsetDownloader
 				continue;
 			}
 
-			WorkshopItem local = GetGame().GetBackendApi().GetWorkshop().FindItem(m_aIds[index]);
-			if (local)
+			if (!m_aLocalFailed[index])
 			{
-				Log(string.Format("RESOLVED %1 via=cache", m_aIds[index]));
-				UseItem(SCR_AddonManager.GetInstance().Register(local));
-				return;
-			}
+				WorkshopItem local = GetGame().GetBackendApi().GetWorkshop().FindItem(m_aIds[index]);
+				if (local)
+				{
+					Log(string.Format("RESOLVED %1 via=cache", m_aIds[index]));
+					UseItem(SCR_AddonManager.GetInstance().Register(local), false);
+					return;
+				}
 
-			SCR_WorkshopItem dependency = m_mDependencies.Get(m_aIds[index]);
-			if (dependency)
-			{
-				Log(string.Format("RESOLVED %1 via=dependency", m_aIds[index]));
-				UseItem(dependency);
-				return;
+				SCR_WorkshopItem dependency = m_mDependencies.Get(m_aIds[index]);
+				if (dependency)
+				{
+					Log(string.Format("RESOLVED %1 via=dependency", m_aIds[index]));
+					UseItem(dependency, false);
+					return;
+				}
 			}
 
 			if (!m_aSearched[index])
@@ -303,11 +328,11 @@ class RMS_ModsetDownloader
 			if (item.Id() == m_aIds[m_iCursor])
 			{
 				Log(string.Format("RESOLVED %1 via=search", m_aIds[m_iCursor]));
-				UseItem(SCR_AddonManager.GetInstance().Register(item));
+				UseItem(SCR_AddonManager.GetInstance().Register(item), true);
 				return;
 			}
 		}
-		Advance();
+		Skip();
 	}
 
 	protected void OnPageError(BackendCallback callback)
@@ -316,11 +341,12 @@ class RMS_ModsetDownloader
 			return;
 
 		Log(string.Format("SEARCH_FAILED %1 http=%2", m_aIds[m_iCursor], callback.GetHttpCode()));
-		Advance();
+		Skip();
 	}
 
-	protected void UseItem(SCR_WorkshopItem item)
+	protected void UseItem(SCR_WorkshopItem item, bool fromSearch)
 	{
+		m_bFromSearch = fromSearch;
 		m_Item = item;
 		m_Item.LoadDetails();
 		m_fWait = 0;
