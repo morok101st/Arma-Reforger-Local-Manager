@@ -32,7 +32,7 @@ enum RMS_EState
 //! Die Suche ist eine Textsuche und findet manche Mods nicht ueber ihre ID.
 class RMS_Downloader
 {
-	protected const float MANAGER_WAIT_SECONDS = 5;
+	protected const float MANAGER_WAIT_SECONDS = 15;
 
 	protected ref array<string> m_aIds = {};
 	protected ref array<Dependency> m_aDependencies;

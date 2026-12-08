@@ -35,7 +35,7 @@ enum RMS_EModsetState
 
 class RMS_ModsetDownloader
 {
-	protected const float MANAGER_WAIT_SECONDS = 5;
+	protected const float MANAGER_WAIT_SECONDS = 15;
 	protected const float BACKEND_WAIT_SECONDS = 30;
 	protected const float DEPENDENCY_WAIT_SECONDS = 15;
 	//! Daten zu einem lokal bekannten Eintrag kommen schnell oder gar nicht.
