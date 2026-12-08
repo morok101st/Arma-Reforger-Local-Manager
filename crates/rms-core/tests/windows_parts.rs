@@ -399,7 +399,7 @@ fn every_value_survives_the_round_trip() {
 #[test]
 fn steam_launch_options_split_back_into_the_folder() {
     for folder in [r"D:\", r"D:\Meine Mods"] {
-        assert_eq!(split(&steam_launch_options(Some(folder))), ["-addonsDir", folder, "-addonDownloadDir", folder]);
+        assert_eq!(split(&steam_launch_options(Some(folder))), ["-addonDownloadDir", folder]);
     }
 }
 

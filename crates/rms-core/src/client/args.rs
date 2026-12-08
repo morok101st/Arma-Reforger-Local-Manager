@@ -58,10 +58,8 @@ pub fn build_modset_download(
 /// lädt das Spiel die Mods des Servers neu. `logs_dir` ist der Log-Ordner der App, dort liegt auch die
 /// Passwortdatei, nicht in „Dokumente“, das oft in OneDrive liegt.
 pub fn build_join(server_address: &str, download_dir: Option<&str>, helper_root: &str, logs_dir: &str) -> Vec<String> {
-    let folder = normalize_download_dir(download_dir);
-    let mut args =
-        vec!["-addonsDir".to_string(), folder.as_ref().map_or_else(|| helper_root.to_string(), |folder| format!("{folder},{helper_root}"))];
-    if let Some(folder) = folder {
+    let mut args = vec!["-addonsDir".to_string(), helper_root.to_string()];
+    if let Some(folder) = normalize_download_dir(download_dir) {
         args.extend(["-addonDownloadDir".to_string(), folder]);
     }
     args.extend([
@@ -76,11 +74,11 @@ pub fn build_join(server_address: &str, download_dir: Option<&str>, helper_root:
 }
 
 /// Startparameter für „Spiel starten“: normales Spiel mit dem Mod-Ordner des Servers, ohne Hilfs-Mod und ohne
-/// Beitritt. Es sind dieselben Ordner wie in den Steam-Startoptionen, dazu der Log-Ordner der App.
+/// Beitritt. Es ist derselbe Ordner wie in den Steam-Startoptionen, dazu der Log-Ordner der App.
 pub fn build_start(download_dir: Option<&str>, logs_dir: &str) -> Vec<String> {
     let mut args = Vec::new();
     if let Some(folder) = normalize_download_dir(download_dir) {
-        args.extend(["-addonsDir".to_string(), folder.clone(), "-addonDownloadDir".to_string(), folder]);
+        args.extend(["-addonDownloadDir".to_string(), folder]);
     }
     args.extend(["-logsDir".to_string(), logs_dir.to_string()]);
     args
@@ -100,7 +98,7 @@ pub fn format_mods(mods: &[ModEntry]) -> String {
 /// Text für die Steam-Startoptionen, damit das Spiel denselben Ordner nutzt.
 pub fn steam_launch_options(download_dir: Option<&str>) -> String {
     normalize_download_dir(download_dir)
-        .map(|folder| to_command_line(&["-addonsDir", &folder, "-addonDownloadDir", &folder]))
+        .map(|folder| to_command_line(&["-addonDownloadDir", &folder]))
         .unwrap_or_default()
 }
 
@@ -233,7 +231,8 @@ pub fn clean_port_input(input: Option<&str>) -> String {
 }
 
 /// Ein eigenes Profil lässt die Einstellungen des Spielers unberührt, ändert aber auch den
-/// Standard-Mod-Ordner des Clients. Der Download-Ordner wird deshalb immer ausdrücklich gesetzt.
+/// Standard-Mod-Ordner des Clients. Der Download-Ordner wird deshalb immer ausdrücklich gesetzt. Er steht nie
+/// zusätzlich in `-addonsDir`, sonst zeigt das Spiel jede Mod doppelt. Dort liegt nur die Hilfs-Mod.
 fn build_common(
     download_dir: Option<&str>,
     window: &ClientWindowSettings,
@@ -255,7 +254,7 @@ fn build_common(
         "-maxFPS".into(),
         window.max_fps.to_string(),
         "-addonsDir".into(),
-        format!("{folder},{helper_root}"),
+        helper_root.into(),
         "-addonDownloadDir".into(),
         folder,
         "-addons".into(),

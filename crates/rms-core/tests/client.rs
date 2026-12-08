@@ -139,7 +139,8 @@ fn tail_can_read_while_the_client_keeps_the_file_open() {
 fn download_arguments_load_the_helper_and_keep_the_players_profile_untouched() {
     let args = download(Some(r"D:\Meine Mods"));
 
-    assert_eq!(value(&args, "-addonsDir"), r"D:\Meine Mods,C:\app\helper");
+    // Der Zielordner steht nur in -addonDownloadDir, sonst zeigt das Spiel jede Mod doppelt.
+    assert_eq!(value(&args, "-addonsDir"), r"C:\app\helper");
     assert_eq!(value(&args, "-addonDownloadDir"), r"D:\Meine Mods");
     assert_eq!(value(&args, "-addons"), HELPER_GUID);
     assert_eq!(value(&args, "-profile"), r"C:\profil");
@@ -169,14 +170,14 @@ fn without_folder_the_clients_default_is_set_explicitly_because_of_the_own_profi
     let args = download(None);
 
     assert!(value(&args, "-addonDownloadDir").ends_with(r"My Games\ArmaReforger"));
-    assert!(value(&args, "-addonsDir").ends_with(r"My Games\ArmaReforger,C:\app\helper"));
+    assert_eq!(value(&args, "-addonsDir"), r"C:\app\helper");
 }
 
 #[test]
 fn join_uses_the_helper_and_the_players_own_profile() {
     let args = build_join("203.0.113.10:2001", Some(r"D:\Meine Mods"), r"C:\app\helper", r"C:\Daten\clientlogs\lauf");
 
-    assert_eq!(value(&args, "-addonsDir"), r"D:\Meine Mods,C:\app\helper");
+    assert_eq!(value(&args, "-addonsDir"), r"C:\app\helper");
     assert_eq!(value(&args, "-addonDownloadDir"), r"D:\Meine Mods");
     assert_eq!(value(&args, "-addons"), HELPER_GUID);
     assert_eq!(value(&args, "-rmsJoin"), "203.0.113.10:2001");
@@ -197,7 +198,7 @@ fn join_without_folder_keeps_the_games_own_mod_folder() {
 fn start_uses_the_server_folder_without_helper_and_without_join() {
     let args = build_start(Some(r"D:\Meine Mods"), r"C:\Daten\clientlogs\lauf");
 
-    assert_eq!(value(&args, "-addonsDir"), r"D:\Meine Mods");
+    assert!(!contains(&args, "-addonsDir"));
     assert_eq!(value(&args, "-addonDownloadDir"), r"D:\Meine Mods");
     assert_eq!(value(&args, "-logsDir"), r"C:\Daten\clientlogs\lauf");
     for forbidden in ["-addons", "-rmsJoin", "-rmsServer", "-rmsMods", "-rmsModset", "-profile", "-client", "-window"] {
@@ -235,7 +236,7 @@ fn a_trailing_backslash_does_not_swallow_the_closing_quote() {
 
 #[test]
 fn steam_launch_options_are_quoted_for_paths_with_spaces() {
-    assert_eq!(steam_launch_options(Some(r"D:\Meine Mods")), r#"-addonsDir "D:\Meine Mods" -addonDownloadDir "D:\Meine Mods""#);
+    assert_eq!(steam_launch_options(Some(r"D:\Meine Mods")), r#"-addonDownloadDir "D:\Meine Mods""#);
 }
 
 #[test]

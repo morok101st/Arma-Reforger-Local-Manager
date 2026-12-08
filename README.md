@@ -171,7 +171,7 @@ Die App spricht weder mit Bohemia noch mit dem Spielserver. Sie startet den Spie
 | Richtung | Schnittstelle | Inhalt |
 |---|---|---|
 | App → Hilfs-Mod | Startparameter | `-rmsServer`, `-rmsMods`, `-rmsModset` oder `-rmsJoin` sagen ihr, was zu tun ist. Ohne sie macht sie nichts |
-| App → Spielclient | Startparameter bei „Spiel starten“: `-addonsDir`, `-addonDownloadDir` (der Zielordner) und `-logsDir` | Das Spiel startet normal mit den Mods des Servers. Ohne Hilfs-Mod, ohne Beitritt, ohne Passwort |
+| App → Spielclient | Startparameter bei „Spiel starten“: `-addonDownloadDir` (der Zielordner) und `-logsDir` | Das Spiel startet normal mit den Mods des Servers. Ohne Hilfs-Mod, ohne Beitritt, ohne Passwort |
 | App → Hilfs-Mod | Datei `rms_modset.txt` im Profil des Clients (nur ARMM-Server) | Die Mods aus ARMM, je Zeile ID, Version, Name und ob sie zu laden ist. Nichts Geheimes, die App löscht sie nach dem Lauf |
 | App → GitHub | HTTPS `GET …/releases/latest/download/latest.json` beim Start und über „Nach Updates suchen“, bei einem Update dann der darin genannte Installer | Versionsnummer, Signatur und Adresse des Installers. Installiert wird nur mit gültiger Signatur |
 | App → ARMM | HTTPS `GET {baseUrl}{exportPath}` (beides aus der Importdatei) mit `Authorization: Bearer <Schlüssel>` (nur ARMM-Server) | Die Mod-Liste des Modsets. Nur `https`, keine Umleitung auf `http`, Zeitlimit 15 s |
@@ -363,7 +363,7 @@ sequenceDiagram
 
 ### Spiel starten
 
-Das Spiel startet wie bei „Direkt beitreten“ über den BattlEye-Starter, mit deinem echten Profil und sichtbar, aber ohne Hilfs-Mod und ohne Passwort. Die App übergibt nur den Zielordner des Servers (`-addonsDir`, `-addonDownloadDir`, dasselbe wie in den Steam-Startoptionen) und den Log-Ordner der Spielsitzung. Es gibt keinen neuen Abgleich, die App fragt nur nach, wenn die Übersicht noch offene Mods zeigt. Danach sperrt sie wie beim Beitritt alle Aktionen, bis das Spiel geschlossen ist.
+Das Spiel startet wie bei „Direkt beitreten“ über den BattlEye-Starter, mit deinem echten Profil und sichtbar, aber ohne Hilfs-Mod und ohne Passwort. Die App übergibt nur den Zielordner des Servers (`-addonDownloadDir`, dasselbe wie in den Steam-Startoptionen) und den Log-Ordner der Spielsitzung. Es gibt keinen neuen Abgleich, die App fragt nur nach, wenn die Übersicht noch offene Mods zeigt. Danach sperrt sie wie beim Beitritt alle Aktionen, bis das Spiel geschlossen ist.
 
 ```mermaid
 sequenceDiagram
@@ -377,7 +377,7 @@ sequenceDiagram
         N->>A: Bestätigung
     end
     A->>A: Vorprüfung: Steam läuft, Spiel geschlossen, Client da
-    A->>H: ArmaReforger_BE.exe starten mit -addonsDir -addonDownloadDir -logsDir
+    A->>H: ArmaReforger_BE.exe starten mit -addonDownloadDir -logsDir
     A-->>N: Hinweis „Arma Reforger wird gestartet …“, Aktionen gesperrt
     Note over A: Prüft alle paar Sekunden, ob das Spiel läuft,<br/>gibt nach dem Schließen alles wieder frei
     Note over H: Hauptmenü, die Mods des Servers sind vorhanden.<br/>Server wählst du selbst im Spiel
