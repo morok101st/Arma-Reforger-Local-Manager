@@ -525,6 +525,12 @@ body.running .busy {
   color: var(--danger);
 }
 
+/* Die Statuszelle der Mod, die gerade geladen wird, füllt sich als Balken. */
+.mods td.loading {
+  color: var(--text);
+  background: linear-gradient(to right, rgb(255 199 32 / 35%) var(--percent), var(--surface-raised) var(--percent));
+}
+
 details summary {
   cursor: pointer;
   font-weight: 600;

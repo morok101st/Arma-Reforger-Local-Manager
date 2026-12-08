@@ -4,6 +4,9 @@
 //! Eine Mod wird gefunden ueber (A) den lokalen Zwischenspeicher im Download-Ordner, (C) die Abhaengigkeiten
 //! bereits gefundener Mods oder (B) die Workshop-Suche nach ihrem Namen mit Abgleich der ID. Nicht gelistete
 //! Mods findet nur A oder C. Geprueft im Spike vom 2026-11-14 (91 von 91 Mods ohne Server).
+//!
+//! Suchen und Laden laufen nebeneinander: Jede gefundene Mod kommt in die Warteschlange und wird geladen,
+//! waehrend die Suche weitergeht.
 
 class RMS_ModsetSearchParams : PageParams
 {
@@ -24,14 +27,13 @@ enum RMS_EModsetState
 	WAIT_PAGE,
 	WAIT_DETAILS,
 	WAIT_DEPENDENCIES,
-	DOWNLOAD_NEXT,
-	DOWNLOADING,
+	RESOLVED,
 	FINISHED
 }
 
 class RMS_ModsetDownloader
 {
-	protected const float MANAGER_WAIT_SECONDS = 15;
+	protected const float MANAGER_WAIT_SECONDS = 5;
 	protected const float BACKEND_WAIT_SECONDS = 30;
 	protected const float DEPENDENCY_WAIT_SECONDS = 15;
 
@@ -46,13 +48,20 @@ class RMS_ModsetDownloader
 	protected ref BackendCallback m_SearchCallback;
 	protected ref RMS_ModsetSearchParams m_SearchParams;
 	protected ref SCR_WorkshopItem m_Item;
+	//! Gefundene, noch nicht geladene Mods.
+	protected ref array<int> m_aQueue = {};
+	protected ref SCR_WorkshopItem m_LoadingItem;
 	protected ref SCR_WorkshopItemActionDownload m_Action;
 
 	protected RMS_EModsetState m_eState = RMS_EModsetState.WAIT_MANAGER;
 	protected int m_iCursor;
 	protected int m_iResolvedThisRound;
 	protected bool m_bUseAnchors;
+	//! Mod, die gerade geladen wird, sonst -1.
 	protected int m_iDownload = -1;
+	protected int m_iWanted;
+	protected int m_iFound;
+	protected int m_iPercent;
 	protected int m_iFailed;
 	protected float m_fWait;
 	protected float m_fLogTimer;
@@ -82,13 +91,12 @@ class RMS_ModsetDownloader
 				file.Close();
 		}
 
-		int wanted;
 		foreach (bool get : m_aWanted)
 		{
 			if (get)
-				wanted++;
+				m_iWanted++;
 		}
-		Log(string.Format("MODSET_START mods=%1 get=%2", m_aIds.Count(), wanted));
+		Log(string.Format("MODSET_START mods=%1 get=%2", m_aIds.Count(), m_iWanted));
 	}
 
 	protected void Log(string message)
@@ -144,6 +152,12 @@ class RMS_ModsetDownloader
 				{
 					m_aItems[m_iCursor] = m_Item;
 					m_iResolvedThisRound++;
+					if (m_aWanted[m_iCursor])
+					{
+						m_aQueue.Insert(m_iCursor);
+						m_iFound++;
+						Log(string.Format("SEARCH found=%1 total=%2", m_iFound, m_iWanted));
+					}
 					m_fWait = 0;
 					m_eState = RMS_EModsetState.WAIT_DEPENDENCIES;
 				}
@@ -165,37 +179,10 @@ class RMS_ModsetDownloader
 				break;
 			}
 
-			case RMS_EModsetState.DOWNLOAD_NEXT:
-			{
-				StartNextDownload();
-				break;
-			}
-
-			case RMS_EModsetState.DOWNLOADING:
-			{
-				if (m_Action.IsFailed() || m_Action.IsCanceled())
-				{
-					Fail(m_iDownload, "download failed");
-					m_eState = RMS_EModsetState.DOWNLOAD_NEXT;
-					break;
-				}
-
-				if (m_Action.IsCompleted())
-				{
-					Log(string.Format("MOD_DONE %1 %2", m_aIds[m_iDownload], m_aVersions[m_iDownload]));
-					m_eState = RMS_EModsetState.DOWNLOAD_NEXT;
-					break;
-				}
-
-				m_fLogTimer += timeslice;
-				if (m_fLogTimer > 5)
-				{
-					m_fLogTimer = 0;
-					Log(string.Format("PROGRESS %1 running=%2", m_aIds[m_iDownload], m_Item.IsDownloadRunning()));
-				}
-				break;
-			}
 		}
+
+		if (m_eState != RMS_EModsetState.WAIT_MANAGER && m_eState != RMS_EModsetState.FINISHED)
+			TickDownload(timeslice);
 	}
 
 	// --- Finden ---
@@ -273,7 +260,7 @@ class RMS_ModsetDownloader
 			if (m_aWanted[index] && !m_aItems[index])
 				Fail(index, "not_found");
 		}
-		m_eState = RMS_EModsetState.DOWNLOAD_NEXT;
+		m_eState = RMS_EModsetState.RESOLVED;
 	}
 
 	protected bool AnyWantedOpen()
@@ -355,39 +342,71 @@ class RMS_ModsetDownloader
 
 	// --- Laden ---
 
+	protected void TickDownload(float timeslice)
+	{
+		if (m_iDownload < 0)
+		{
+			if (!m_aQueue.IsEmpty())
+				StartNextDownload();
+			else if (m_eState == RMS_EModsetState.RESOLVED)
+				Finish();
+			return;
+		}
+
+		if (m_Action.IsFailed() || m_Action.IsCanceled())
+		{
+			Fail(m_iDownload, "download failed");
+			m_iDownload = -1;
+			return;
+		}
+
+		if (m_Action.IsCompleted())
+		{
+			Log(string.Format("MOD_DONE %1 %2", m_aIds[m_iDownload], m_aVersions[m_iDownload]));
+			m_iDownload = -1;
+			return;
+		}
+
+		m_fLogTimer += timeslice;
+		if (m_fLogTimer > 1)
+		{
+			m_fLogTimer = 0;
+			m_iPercent = RMS_ReportProgress(m_aIds[m_iDownload], m_Action, m_iPercent);
+		}
+	}
+
+	protected void Finish()
+	{
+		Log(string.Format("DONE failed=%1", m_iFailed));
+		m_eState = RMS_EModsetState.FINISHED;
+		GetGame().RequestClose();
+	}
+
 	protected void StartNextDownload()
 	{
-		m_iDownload++;
-		while (m_iDownload < m_aIds.Count() && (!m_aWanted[m_iDownload] || !m_aItems[m_iDownload]))
-			m_iDownload++;
+		int index = m_aQueue[0];
+		m_aQueue.RemoveOrdered(0);
 
-		if (m_iDownload >= m_aIds.Count())
-		{
-			Log(string.Format("DONE failed=%1", m_iFailed));
-			m_eState = RMS_EModsetState.FINISHED;
-			GetGame().RequestClose();
-			return;
-		}
-
-		m_Item = m_aItems[m_iDownload];
-		Revision revision = m_Item.FindRevision(m_aVersions[m_iDownload]);
+		m_LoadingItem = m_aItems[index];
+		Revision revision = m_LoadingItem.FindRevision(m_aVersions[index]);
 		if (!revision)
 		{
-			Fail(m_iDownload, "version_unavailable");
+			Fail(index, "version_unavailable");
 			return;
 		}
 
-		m_Item.SetItemTargetRevision(revision);
-		m_Action = m_Item.Download(revision);
+		m_LoadingItem.SetItemTargetRevision(revision);
+		m_Action = m_LoadingItem.Download(revision);
 		if (!m_Action)
 		{
-			Fail(m_iDownload, "download could not be started");
+			Fail(index, "download could not be started");
 			return;
 		}
 
 		m_Action.Activate();
+		m_iDownload = index;
+		m_iPercent = -1;
 		m_fLogTimer = 0;
-		m_eState = RMS_EModsetState.DOWNLOADING;
-		Log(string.Format("DOWNLOAD_STARTED %1 %2 %3", m_aIds[m_iDownload], m_aVersions[m_iDownload], m_aNames[m_iDownload]));
+		Log(string.Format("DOWNLOAD_STARTED %1 %2 %3", m_aIds[index], m_aVersions[index], m_aNames[index]));
 	}
 }

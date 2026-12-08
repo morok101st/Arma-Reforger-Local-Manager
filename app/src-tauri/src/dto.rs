@@ -3,12 +3,15 @@
 use std::collections::BTreeMap;
 
 use rms_core::addons::{ModComparison, ModState, ModSummary, sort_open_first, state_text};
+use rms_core::client::log::DownloadProgress;
 use rms_core::settings::{BasicSettingsField, BasicSettingsInput, ServerProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModRow {
+    /// Workshop-ID in Großbuchstaben, damit der Download-Fortschritt seine Zeile findet.
+    pub id: String,
     pub name: String,
     pub required: String,
     pub local: String,
@@ -35,6 +38,7 @@ impl Overview {
         let rows = sorted
             .iter()
             .map(|mod_state| ModRow {
+                id: mod_state.required.id.to_uppercase(),
                 name: mod_state.required.name.clone(),
                 required: mod_state.required.version.clone().unwrap_or_else(|| "beliebig".into()),
                 local: mod_state.installed.as_ref().and_then(|addon| addon.version.clone()).unwrap_or_else(|| "–".into()),
@@ -165,6 +169,7 @@ pub struct RunStatus {
     pub done: usize,
     pub total: usize,
     pub overview: Option<Overview>,
+    pub download: Option<DownloadProgress>,
 }
 
 /// Rückfrage vor dem ersten Löschen überzähliger Mods in einem Ordner.

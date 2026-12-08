@@ -42,6 +42,7 @@ fn real_log_lines_are_classified() {
         ("11:46:48.347 BACKEND      : Downloading 65AD7C139EB4C1A1 version 1.5.36", ClientLogEvent::Activity),
         ("11:47:52.528 BACKEND      : Updating 64EE818E08AFCF94 from 0.5.6 to 0.5.8", ClientLogEvent::Activity),
         ("11:46:47.145 SCRIPT       : [RMS] DOWNLOAD_STARTED 65AD7C139EB4C1A1 1.5.36", ClientLogEvent::Activity),
+        ("11:46:49.000 SCRIPT       : [RMS] PROGRESS 65AD7C139EB4C1A1 percent=7 kb=10", ClientLogEvent::Progress),
         ("11:46:50.746 SCRIPT       : [RMS] DONE failed=0", ClientLogEvent::HelperDone),
         ("11:46:50.746 SCRIPT       : [RMS] MOD_FAILED 65AD7C139EB4C1A1 not found", ClientLogEvent::ModFailed),
         (r"09:49:27.425 BACKEND   (E): Cannot move a file from C:\a to E:\b", ClientLogEvent::BackendError),

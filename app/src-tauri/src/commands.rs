@@ -327,7 +327,7 @@ fn emit_status(app: &AppHandle, profile: &ServerProfile) -> Progress {
     let name = profile.name.clone();
     Arc::new(move |status| {
         let is_client_line = status.message.starts_with("[client]");
-        if !is_client_line {
+        if !is_client_line && status.download.is_none() {
             info!("[{name}] {}", status.message);
         }
         let overview = status.mods.as_deref().map(|mods| Overview::from_comparison(mods, String::new()));
@@ -340,6 +340,7 @@ fn emit_status(app: &AppHandle, profile: &ServerProfile) -> Progress {
                 done: status.done,
                 total: status.total,
                 overview,
+                download: status.download,
             },
         );
     })

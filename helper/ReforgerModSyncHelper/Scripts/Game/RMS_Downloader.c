@@ -6,6 +6,19 @@
 //! Status steht mit Praefix [RMS] im console.log. Das Passwort kommt aus einer Datei im Log-Ordner
 //! (-logsDir) oder im Profil, nie aus den Startparametern.
 
+//! Meldet den Stand eines laufenden Downloads, nur wenn sich die Prozentzahl geaendert hat.
+//! @return Die zuletzt gemeldete Prozentzahl.
+int RMS_ReportProgress(string id, SCR_WorkshopItemActionDownload action, int lastPercent)
+{
+	int percent = Math.Floor(action.GetProgress() * 100);
+	if (percent == lastPercent)
+		return lastPercent;
+
+	int kb = Math.Floor(action.GetSizeBytes() / 1024);
+	Print(string.Format("[RMS] PROGRESS %1 percent=%2 kb=%3", id, percent, kb), LogLevel.NORMAL);
+	return percent;
+}
+
 enum RMS_EState
 {
 	WAIT_LIST,
@@ -19,7 +32,7 @@ enum RMS_EState
 //! Die Suche ist eine Textsuche und findet manche Mods nicht ueber ihre ID.
 class RMS_Downloader
 {
-	protected const float MANAGER_WAIT_SECONDS = 15;
+	protected const float MANAGER_WAIT_SECONDS = 5;
 
 	protected ref array<string> m_aIds = {};
 	protected ref array<Dependency> m_aDependencies;
@@ -29,6 +42,7 @@ class RMS_Downloader
 	protected string m_sWantedVersion;
 	protected int m_iIndex = -1;
 	protected int m_iFailed;
+	protected int m_iPercent;
 	protected float m_fLogTimer;
 	protected float m_fManagerWait;
 
@@ -125,10 +139,10 @@ class RMS_Downloader
 				}
 
 				m_fLogTimer += timeslice;
-				if (m_fLogTimer > 5)
+				if (m_fLogTimer > 1)
 				{
 					m_fLogTimer = 0;
-					Log(string.Format("PROGRESS %1 running=%2", m_aIds[m_iIndex], m_Item.IsDownloadRunning()));
+					m_iPercent = RMS_ReportProgress(m_aIds[m_iIndex], m_Action, m_iPercent);
 				}
 				break;
 			}
@@ -162,6 +176,7 @@ class RMS_Downloader
 		}
 
 		m_Action.Activate();
+		m_iPercent = -1;
 		m_eState = RMS_EState.DOWNLOADING;
 		Log(string.Format("DOWNLOAD_STARTED %1 %2 %3", m_aIds[m_iIndex], m_sWantedVersion, dependency.GetName()));
 	}

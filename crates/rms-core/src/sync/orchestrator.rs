@@ -23,6 +23,7 @@ use super::{ModListCache, ServerListError, ServerListReader, SyncLock};
 use crate::addons::{ModComparison, ModEntry, ModState, compare, helper_root, resolve_mods_root, scan};
 use crate::armm::{ArmmLink, FetchError, ModsetError, SharedModsetSource, WinHttpModsetSource, parse_modset};
 use crate::client::args::{build_download, build_list_request, build_modset_download, is_valid_server_address, resolve_server_address};
+use crate::client::log::DownloadProgress;
 use crate::client::{ClientProcess, ClientStarter, default_starter, modset_file, password_file, precheck, retention};
 use crate::credentials::CredentialStore;
 use crate::paths::AppPaths;
@@ -47,11 +48,17 @@ pub struct SyncStatus {
     pub done: usize,
     pub total: usize,
     pub mods: Option<Vec<ModComparison>>,
+    /// Nur Fortschritt eines Downloads, dann ist `message` leer.
+    pub download: Option<DownloadProgress>,
 }
 
 impl SyncStatus {
     pub fn message(message: impl Into<String>) -> Self {
-        Self { message: message.into(), done: 0, total: 0, mods: None }
+        Self { message: message.into(), done: 0, total: 0, mods: None, download: None }
+    }
+
+    pub fn download(download: DownloadProgress) -> Self {
+        Self { download: Some(download), ..Self::message("") }
     }
 }
 

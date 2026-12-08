@@ -6,7 +6,7 @@ const MAX_COMMENT = 2000;
 
 const STEP_TITLES = ["Spielsitzung wählen", "Datenschutz", "Kommentar", "Zusammenfassung"];
 
-function size(bytes: number): string {
+export function size(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} Byte`;
   }

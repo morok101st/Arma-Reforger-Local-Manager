@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export interface ModRow {
+  id: string;
   name: string;
   required: string;
   local: string;
@@ -83,6 +84,12 @@ export interface SaveProfileResult extends Message {
   profile: ProfileView | null;
 }
 
+export interface DownloadProgress {
+  id: string;
+  percent: number;
+  sizeBytes: number;
+}
+
 export interface RunStatus {
   profileId: string;
   message: string;
@@ -90,6 +97,7 @@ export interface RunStatus {
   done: number;
   total: number;
   overview: Overview | null;
+  download: DownloadProgress | null;
 }
 
 export interface RunResult extends Message {

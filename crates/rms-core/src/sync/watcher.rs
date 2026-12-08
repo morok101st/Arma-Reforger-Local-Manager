@@ -11,7 +11,10 @@ use tokio_util::sync::CancellationToken;
 use super::{Progress, SyncStatus};
 use crate::addons::{InstalledAddon, ModEntry, ModState, compare, id_of_folder, scan_only};
 use crate::client::ClientProcess;
-use crate::client::log::{ClientLogEvent, LogTail, classify, parse_mod_failed};
+use crate::client::log::{ClientLogEvent, LogTail, classify, parse_mod_failed, parse_progress, parse_search};
+
+/// Das Log wird bei jedem Durchlauf gelesen, die Mod-Ordner nur bei jedem dritten oder wenn eine Mod fertig ist.
+const SCAN_EVERY: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WatchEnd {
@@ -42,7 +45,7 @@ pub struct DownloadWatcher {
 
 impl Default for DownloadWatcher {
     fn default() -> Self {
-        Self::new(Duration::from_secs(3), std::env::temp_dir().join("addons"))
+        Self::new(Duration::from_secs(1), std::env::temp_dir().join("addons"))
     }
 }
 
@@ -59,6 +62,9 @@ impl DownloadWatcher {
         let mut last_bytes = None;
         let mut last_done = None;
         let mut helper_done = false;
+        let mut percents: HashMap<String, u8> = HashMap::new();
+        let mut downloading = false;
+        let mut round = 0;
 
         loop {
             tokio::select! {
@@ -66,14 +72,35 @@ impl DownloadWatcher {
                 () = tokio::time::sleep(self.poll_interval) => {}
             }
 
+            let mut scan = round % SCAN_EVERY == 0;
+            round += 1;
+
             for line in tail.read_new_lines() {
                 let event = classify(&line);
                 if event == ClientLogEvent::None {
                     continue;
                 }
 
+                // Fortschritt zählt nur, wenn sich der Wert bewegt, und gehört nicht ins Protokoll.
+                if event == ClientLogEvent::Progress {
+                    if let Some(download) = parse_progress(&line)
+                        && percents.insert(download.id.clone(), download.percent) != Some(download.percent)
+                    {
+                        downloading = true;
+                        last_activity = Instant::now();
+                        (watch.progress)(SyncStatus::download(download));
+                    }
+                    continue;
+                }
+
                 if event != ClientLogEvent::BackendError {
                     last_activity = Instant::now();
+                }
+
+                downloading |= line.contains("[RMS] DOWNLOAD_STARTED ");
+                scan |= line.contains("[RMS] MOD_DONE ") || matches!(event, ClientLogEvent::HelperDone | ClientLogEvent::ModFailed);
+                if !downloading && let Some((found, total)) = parse_search(&line) {
+                    (watch.progress)(SyncStatus::message(format!("Mods werden im Workshop gesucht: {found} von {total} …")));
                 }
 
                 if let Some((id, reason)) = parse_mod_failed(&line) {
@@ -84,51 +111,54 @@ impl DownloadWatcher {
                 (watch.progress)(SyncStatus::message(format!("[client] {line}")));
             }
 
-            let open: HashSet<String> = watch
-                .required
-                .iter()
-                .map(|mod_entry| mod_entry.id.clone())
-                .filter(|id| !finished.contains_key(&id.to_uppercase()))
-                .collect();
-            let mut installed = scan_only(watch.mods_root, &open);
-            installed.extend(finished.values().cloned());
-            let comparison = compare(watch.required, &installed);
-            for mod_state in comparison.iter().filter(|mod_state| mod_state.state == ModState::Current) {
-                if let Some(addon) = &mod_state.installed {
-                    finished.insert(mod_state.required.id.to_uppercase(), addon.clone());
+            let exited = client.has_exited();
+            if scan || exited {
+                let open: HashSet<String> = watch
+                    .required
+                    .iter()
+                    .map(|mod_entry| mod_entry.id.clone())
+                    .filter(|id| !finished.contains_key(&id.to_uppercase()))
+                    .collect();
+                let mut installed = scan_only(watch.mods_root, &open);
+                installed.extend(finished.values().cloned());
+                let comparison = compare(watch.required, &installed);
+                for mod_state in comparison.iter().filter(|mod_state| mod_state.state == ModState::Current) {
+                    if let Some(addon) = &mod_state.installed {
+                        finished.insert(mod_state.required.id.to_uppercase(), addon.clone());
+                    }
                 }
-            }
 
-            let done = comparison.iter().filter(|mod_state| mod_state.state == ModState::Current).count();
-            if last_done != Some(done) {
-                last_done = Some(done);
-                last_activity = Instant::now();
-                let total = comparison.len();
-                (watch.progress)(SyncStatus {
-                    message: format!("{done} von {total} Mods fertig"),
-                    done,
-                    total,
-                    mods: Some(comparison.clone()),
-                });
-            }
+                let done = comparison.iter().filter(|mod_state| mod_state.state == ModState::Current).count();
+                if last_done != Some(done) {
+                    last_done = Some(done);
+                    last_activity = Instant::now();
+                    let total = comparison.len();
+                    (watch.progress)(SyncStatus {
+                        done,
+                        total,
+                        mods: Some(comparison.clone()),
+                        ..SyncStatus::message(format!("{done} von {total} Mods fertig"))
+                    });
+                }
 
-            if done == comparison.len() {
-                return Some(WatchEnd::AllCurrent);
-            }
+                if done == comparison.len() {
+                    return Some(WatchEnd::AllCurrent);
+                }
 
-            if helper_done {
-                return Some(WatchEnd::HelperDone);
-            }
+                if helper_done {
+                    return Some(WatchEnd::HelperDone);
+                }
 
-            if client.has_exited() {
-                return Some(WatchEnd::ClientExited);
-            }
+                if exited {
+                    return Some(WatchEnd::ClientExited);
+                }
 
-            // Große Mods schreiben lange keine Logzeile, wachsende Dateien zählen deshalb als Aktivität.
-            let bytes = open_mod_bytes(watch.mods_root, &open) + folder_bytes(&self.temp_addons_dir);
-            if last_bytes != Some(bytes) {
-                last_bytes = Some(bytes);
-                last_activity = Instant::now();
+                // Große Mods schreiben lange keine Logzeile, wachsende Dateien zählen deshalb als Aktivität.
+                let bytes = open_mod_bytes(watch.mods_root, &open) + folder_bytes(&self.temp_addons_dir);
+                if last_bytes != Some(bytes) {
+                    last_bytes = Some(bytes);
+                    last_activity = Instant::now();
+                }
             }
 
             if last_activity.elapsed() > watch.idle_limit {

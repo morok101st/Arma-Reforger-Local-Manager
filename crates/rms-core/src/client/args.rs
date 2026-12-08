@@ -97,9 +97,7 @@ pub fn format_mods(mods: &[ModEntry]) -> String {
 
 /// Text für die Steam-Startoptionen, damit das Spiel denselben Ordner nutzt.
 pub fn steam_launch_options(download_dir: Option<&str>) -> String {
-    normalize_download_dir(download_dir)
-        .map(|folder| to_command_line(&["-addonDownloadDir", &folder]))
-        .unwrap_or_default()
+    normalize_download_dir(download_dir).map(|folder| to_command_line(&["-addonDownloadDir", &folder])).unwrap_or_default()
 }
 
 /// Baut eine Befehlszeile nach den Regeln, mit denen Windows-Programme sie wieder zerlegen

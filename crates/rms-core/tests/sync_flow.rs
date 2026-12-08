@@ -182,6 +182,60 @@ async fn growing_files_count_as_activity() {
 }
 
 #[tokio::test]
+async fn a_repeating_helper_line_is_no_activity() {
+    let mut setup = Setup::new();
+    let log = setup.logs_dir().join("console.log");
+    // Hängender Download: Die Hilfs-Mod meldet weiter, aber nichts bewegt sich.
+    let writer = tokio::spawn(async move {
+        for _ in 0..12 {
+            let mut file = OpenOptions::new().create(true).append(true).open(&log).unwrap();
+            writeln!(file, "15:02:24.000 SCRIPT       : [RMS] PROGRESS {ID_A} percent=42 kb=1000").unwrap();
+            writeln!(file, "15:02:24.000 SCRIPT       : [RMS] PROGRESS {ID_A} running=1").unwrap();
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    });
+
+    let end = watch(
+        &mut setup,
+        &FakeClient::default(),
+        Duration::from_millis(400),
+        Instant::now() + Duration::from_millis(1100),
+        &CancellationToken::new(),
+    )
+    .await;
+
+    writer.await.unwrap();
+    assert_eq!(end, Some(WatchEnd::Idle));
+}
+
+#[tokio::test]
+async fn progress_and_search_are_reported_without_filling_the_log() {
+    let mut setup = Setup::new();
+    common::write_log(
+        &setup.logs_dir(),
+        &format!(
+            "15:02:20.000 SCRIPT       : [RMS] SEARCH found=1 total=2\n\
+             15:02:21.000 SCRIPT       : [RMS] DOWNLOAD_STARTED {ID_A} 1.4.0 Mod\n\
+             15:02:22.000 SCRIPT       : [RMS] PROGRESS {ID_A} percent=42 kb=2048\n\
+             15:02:23.000 SCRIPT       : [RMS] SEARCH found=2 total=2\n\
+             15:02:24.000 SCRIPT       : [RMS] DONE failed=0\n"
+        ),
+    );
+
+    watch(&mut setup, &FakeClient::default(), Duration::from_secs(5), later(300), &CancellationToken::new()).await;
+
+    let reports = setup.reports.lock().unwrap();
+    let downloads: Vec<_> = reports.iter().filter_map(|status| status.download.clone()).collect();
+    assert_eq!(downloads.len(), 1);
+    assert_eq!((downloads[0].id.as_str(), downloads[0].percent, downloads[0].size_bytes), (ID_A, 42, 2048 * 1024));
+    assert!(!reports.iter().any(|status| status.message.contains("PROGRESS")), "Fortschritt gehört nicht ins Protokoll");
+    let searches: Vec<_> = reports.iter().filter(|status| status.message.starts_with("Mods werden im Workshop gesucht")).collect();
+    // Nach dem ersten Download steht dort dessen Fortschritt, nicht mehr die Suche.
+    assert_eq!(searches.len(), 1);
+    assert_eq!(searches[0].message, "Mods werden im Workshop gesucht: 1 von 2 …");
+}
+
+#[tokio::test]
 async fn cancelling_stops_the_watch() {
     let mut setup = Setup::new();
     let cancel = CancellationToken::new();

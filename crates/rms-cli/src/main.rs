@@ -76,7 +76,12 @@ async fn sync(settings: &AppSettings, server: Option<&str>, only_check: bool) ->
     });
 
     println!("Server: {}", profile.name);
-    let progress: Progress = Arc::new(|status| println!("{}", status.message));
+    let progress: Progress = Arc::new(|status| {
+        // Reiner Download-Fortschritt hat keinen Text.
+        if !status.message.is_empty() {
+            println!("{}", status.message);
+        }
+    });
     let orchestrator = SyncOrchestrator::new(Arc::new(WindowsCredentialStore), AppPaths::default_for_user());
     let result = if only_check {
         orchestrator.check(settings, profile, &progress, &cancel).await

@@ -104,7 +104,7 @@ Der Button **Grundeinstellungen** links unten gilt für alle Server. Die Standar
 
 1. Das Spiel schließen.
 2. Optional in der **Übersicht** auf **Neu prüfen** klicken. Das holt nur die Mod-Liste und zeigt, was fehlt, ohne etwas herunterzuladen.
-3. Auf **Jetzt synchronisieren** klicken. Das erste Mal kann das lange dauern. Während des Laufs wird daraus **Abbrechen**, bereits geladene Mods bleiben dabei erhalten.
+3. Auf **Jetzt synchronisieren** klicken. Das erste Mal kann das lange dauern. Während des Laufs wird daraus **Abbrechen**, bereits geladene Mods bleiben dabei erhalten. Die Mod, die gerade lädt, zeigt ihren Fortschritt in Prozent und ihre Größe.
 4. Auf **Direkt beitreten** klicken, sobald alles aktuell ist. Die App gleicht vorher noch einmal ab: Ein aus ARMM importierter Server holt dafür seine Mod-Liste frisch aus ARMM, bei anderen Servern wird der Zielordner neu mit der zuletzt geholten Liste verglichen. Passt etwas nicht, fragt sie nach. Danach startet das Spiel. Das kann eine Minute dauern, die App zeigt es deutlich an. Solange das Spiel startet oder läuft, sind Beitreten, Spiel starten, Synchronisieren und Prüfen gesperrt.
 5. Mit **Modordner** öffnest du den Ordner mit den Mods dieses Servers im Explorer, zum Beispiel um nachzusehen, was dort liegt. Es gibt ihn, sobald ein Zielordner eingetragen ist. Gibt es den Unterordner `addons` noch nicht, öffnet sich der Zielordner.
 6. Alternativ auf **Spiel starten** klicken. Das startet Arma Reforger mit den Mods dieses Servers, aber ohne ihm beizutreten. Du kannst dann im Spiel selbst einen Server wählen. Sind laut Übersicht noch Mods offen, fragt die App vorher nach. Hier gibt es keinen neuen Abgleich, synchronisiere am besten vorher.
@@ -276,11 +276,11 @@ sequenceDiagram
                 H->>B: Download in der Version des Servers starten
                 B-->>H: Mod-Daten
                 H->>D: Mod in den Ordner addons schreiben
-                H->>D: console.log: DOWNLOAD_STARTED, MOD_DONE oder MOD_FAILED
+                H->>D: console.log: DOWNLOAD_STARTED, PROGRESS, MOD_DONE oder MOD_FAILED
             end
             H->>D: console.log: DONE, Client beendet sich selbst
         and App überwacht gleichzeitig
-            loop Alle 3 Sekunden
+            loop Jede Sekunde console.log, alle 3 Sekunden Ordner addons
                 A->>D: console.log und Ordner addons lesen
                 A-->>N: Fortschritt anzeigen
             end

@@ -2,6 +2,7 @@
 import { listen } from "@tauri-apps/api/event";
 import {
   api,
+  type DownloadProgress,
   type Overview,
   type ProfileInput,
   type ProfileView,
@@ -11,7 +12,7 @@ import {
   type UpdateView,
 } from "./api";
 import { basicSettingsDialog, confirmDialog, informDialog } from "./dialogs";
-import { logExportWizard } from "./logwizard";
+import { logExportWizard, size } from "./logwizard";
 
 interface Draft {
   name: string;
@@ -33,6 +34,8 @@ interface Profile {
   stand: string;
   progressDone: number;
   progressTotal: number;
+  /** Stand der Mod, die gerade geladen wird. */
+  download: DownloadProgress | null;
   status: string;
   statusIsError: boolean;
   settingsMessage: string;
@@ -133,6 +136,7 @@ function newProfile(saved: ProfileView | null): Profile {
     stand: "",
     progressDone: 0,
     progressTotal: 1,
+    download: null,
     status: "",
     statusIsError: false,
     settingsMessage: "",
@@ -283,6 +287,7 @@ function renderOverview() {
   ui.rows.replaceChildren(
     ...rows.map((row) => {
       const tr = document.createElement("tr");
+      tr.dataset.id = row.id;
       for (const text of [row.name, row.required, row.local]) {
         tr.append(Object.assign(document.createElement("td"), { textContent: text, title: text }));
       }
@@ -293,7 +298,21 @@ function renderOverview() {
       return tr;
     }),
   );
+  renderDownload(profile);
   renderLog();
+}
+
+/** Füllt nur die Zeile der Mod, die gerade geladen wird, damit die Liste nicht jede Sekunde neu entsteht. */
+function renderDownload(profile: Profile) {
+  const download = profile.download;
+  const row = profile.overview?.rows.find((candidate) => candidate.id === download?.id && candidate.isOpen);
+  const cell = row && ui.rows.querySelector<HTMLTableCellElement>(`tr[data-id="${CSS.escape(row.id)}"] td:last-child`);
+  if (!download || !cell) {
+    return;
+  }
+  cell.classList.add("loading");
+  cell.style.setProperty("--percent", `${download.percent}%`);
+  cell.textContent = download.sizeBytes > 0 ? `${download.percent} % · ${size(download.sizeBytes)}` : `${download.percent} %`;
 }
 
 function renderLog() {
@@ -606,6 +625,7 @@ function beginRun(cancellable: boolean) {
 function endRun() {
   state.busy = false;
   state.cancellable = false;
+  state.profiles.forEach((profile) => (profile.download = null));
   render();
 }
 
@@ -817,6 +837,20 @@ function watchGame() {
 function onRunStatus(status: RunStatus) {
   const profile = state.profiles.find((candidate) => candidate.id === status.profileId);
   if (!profile) {
+    return;
+  }
+  const download = status.download;
+  if (download) {
+    profile.download = download;
+    // Die Zeile kann außerhalb des sichtbaren Teils liegen, deshalb steht der Stand auch über der Liste.
+    const name = profile.overview?.rows.find((row) => row.id === download.id)?.name ?? download.id;
+    const total = download.sizeBytes > 0 ? ` von ${size(download.sizeBytes)}` : "";
+    setStatus(profile, `Lädt ${name}: ${download.percent} %${total}`, false);
+    if (profile.id === state.selectedId) {
+      ui.status.textContent = profile.status;
+      ui.status.classList.remove("error");
+      renderDownload(profile);
+    }
     return;
   }
   appendLog(profile, status.message);
