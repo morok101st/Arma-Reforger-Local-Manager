@@ -2,6 +2,8 @@
 
 **Sync & Launch** lädt die Mods eines Arma-Reforger-Servers vorab herunter, damit du beim Beitritt nicht mehr warten musst.
 
+**[Neueste Version herunterladen](https://github.com/morok101st/Arma-Reforger-Local-Manager/releases/latest/download/Reforger-Sync-Launch-Setup.exe)** (Windows-Installer)
+
 ![Übersicht mit Mod-Liste und Status](.github/screenshots/uebersicht.png)
 
 ## Wofür ist das?
@@ -32,7 +34,7 @@ Den Download übernimmt dein installierter Arma-Reforger-Client mit einer kleine
 
 ## Installation
 
-1. `Reforger-Sync-Launch-<Version>-Setup.exe` von der Seite [Releases](../../releases) herunterladen.
+1. [**Neueste Version herunterladen**](https://github.com/morok101st/Arma-Reforger-Local-Manager/releases/latest/download/Reforger-Sync-Launch-Setup.exe) (`Reforger-Sync-Launch-Setup.exe`). Ältere Versionen und das ZIP stehen unter [Releases](../../releases).
 2. Starten und dem Assistenten folgen. Administratorrechte braucht er nicht. Die App landet in `%LOCALAPPDATA%\Programs\ReforgerSyncLaunch` und im Startmenü.
 
 Hast du bisher das ZIP in diesen Ordner entpackt, ersetzt der Installer diese Version. Einstellungen, Passwörter und Mods bleiben erhalten.
