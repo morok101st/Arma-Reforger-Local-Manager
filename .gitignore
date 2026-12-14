@@ -27,3 +27,4 @@ rms_server_password.txt
 /app/node_modules/
 /app/ui/dist/
 /app/src-tauri/gen/
+/scripts/video/

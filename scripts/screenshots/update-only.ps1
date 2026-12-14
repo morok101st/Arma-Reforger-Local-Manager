@@ -41,8 +41,17 @@ function Find([System.Windows.Automation.AutomationElement]$root, [string]$name,
   throw "Element '$name' nicht gefunden"
 }
 function Click($hwnd, $el) {
+  # Zuerst die Fenster-Schnittstelle (UI Automation) nutzen: das klappt auch, wenn ein anderes Fenster davor liegt.
+  $pattern = $null
+  if ($el.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+    $pattern.Invoke()
+    Start-Sleep -Milliseconds 900
+    return
+  }
   $r = $el.Current.BoundingRectangle
+  (New-Object -ComObject WScript.Shell).AppActivate([int](Get-Process | Where-Object { $_.MainWindowHandle -eq $hwnd } | Select-Object -First 1).Id) | Out-Null
   [Shot]::SetForegroundWindow($hwnd) | Out-Null
+  Start-Sleep -Milliseconds 200
   [Shot]::ClickAt([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
   Start-Sleep -Milliseconds 900
 }
@@ -59,7 +68,7 @@ $proc = Open-App $OldExe
 try {
   $hwnd = $proc.MainWindowHandle
   $root = [Windows.Automation.AutomationElement]::FromHandle($hwnd)
-  Find $root ("Version 0.6.2 ist verf" + [char]0xFC + "gbar.") 30 | Out-Null
+  Find $root ("Version 0.7.1 ist verf" + [char]0xFC + "gbar.") 30 | Out-Null
   [Shot]::SetForegroundWindow($hwnd) | Out-Null
   Start-Sleep -Milliseconds 500
   [Shot]::Save($hwnd, (Out 'update-full.png'))
