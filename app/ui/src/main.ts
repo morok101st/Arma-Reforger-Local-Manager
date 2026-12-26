@@ -273,8 +273,8 @@ function renderOverview() {
   ui.title.textContent = displayName(profile);
   const address = combinedAddress(profile.draft) ?? "";
   const dir = profile.draft.downloadDir.trim() || "Standardordner des Spiels";
-  // Ohne geholte Liste gibt es keinen Stand, dann auch keinen Trenner am Ende.
-  ui.hint.textContent = [`Adresse: ${address}`, `Zielordner: ${dir}`, profile.stand].filter((part) => part.trim()).join("  ·  ");
+  // Untereinander, der Stand der Liste steht nicht mehr da: Beim Start wird ohnehin geprüft.
+  ui.hint.textContent = `Adresse: ${address}\nZielordner: ${dir}`;
   ui.summary.textContent = profile.summary;
   ui.sync.classList.toggle("attention", (profile.overview?.open ?? 0) > 0);
   // Nur bei einem gespeicherten Zielordner, den die App dann öffnen kann.
